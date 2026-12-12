@@ -1,0 +1,96 @@
+#timetable{width:min(850px,96vw);max-width:none;max-height:94dvh;padding:22px;background:linear-gradient(135deg,#132945,#0a162b)}
+#railClose{float:right;margin:0}
+#timetable>small{color:var(--a);font:11px monospace;letter-spacing:2px}
+#timetable h2{margin:5px 0 17px}
+.pickGrid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.network{border-radius:14px;background-color:#0a192e;background-image:radial-gradient(#7596bc33 .9px,transparent 1px);background-size:17px 17px;border:1px solid #6699bf33;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#routes{width:100%;height:min(42vh,345px);display:block}
+.trainDot{cursor:pointer}
+.trainDot circle{fill:#0e1c33;stroke:var(--line);stroke-width:2}
+.trainDot text{fill:var(--line);font:bold 12px monospace;stroke:none}
+.trainDot.active circle,.trainDot:hover circle{fill:var(--line);stroke:#fff}
+.trainDot.active text,.trainDot:hover text{fill:#0e1c33}
+#routeCaption{text-align:center;color:#b8cde6;font-size:12px;padding:9px 0}
+#services{overflow:auto;scrollbar-width:thin;max-height:min(46vh,380px)}
+#services button{display:flex;align-items:center;gap:10px;width:100%;padding:11px;text-align:left;border-radius:10px;margin:0 0 5px}
+#services span{color:var(--line);font:bold 15px monospace;border:1px solid currentColor;padding:4px 6px;border-radius:6px}
+#services small{margin-top:3px;letter-spacing:.4px}
+#services button[aria-pressed=true]{background:#23455b;border-color:var(--line)}
+.confirmRail{margin-top:14px;justify-content:space-between}
+#summary{font-size:15px;font-weight:bold}
+#board{min-width:135px}
+#railControls{position:fixed;inset:0;pointer-events:none}
+.railTop,.railBottom{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:98vw}
+.railTop{top:16px}
+.railTop button{height:50px;background:#0a1a31ed}
+#trainName{min-width:216px;line-height:1.4}
+#trainName small{color:var(--a)}
+#trainPrev,#trainNext{font:26px Arial;padding:0 16px}
+.railBottom{bottom:16px;text-align:center}
+#railHint{display:inline-block;background:#091428c9;padding:6px 11px;border-radius:16px;margin:0 auto 8px;font-size:12px}
+.railBar{padding:6px;justify-content:center;gap:16px;flex-wrap:wrap}
+.railBar .row{gap:4px}
+.railBar button{border-radius:9px;padding:0 12px;font-size:13px}
+.photo .railTop,.photo #railHint,.photo .railBar button:not(#railHide){display:none}
+.photo .railBar{background:none;border:none;box-shadow:none;opacity:.42;padding:0;gap:0}
+.photo .railBar:hover{opacity:1}
+@media(max-width:680px){
+#timetable{padding:14px}#timetable h2{font-size:18px;margin-bottom:9px}
+.pickGrid{grid-template-columns:1fr;gap:8px}
+#services{height:26dvh}#routes{height:30dvh}#routeCaption{font-size:11px;padding:5px}
+#services button{padding:7px}#summary{font-size:12px}#board{min-width:0;padding:0 10px;font-size:13px}
+.confirmRail{margin-top:5px}
+.railTop{gap:4px;top:8px}.railTop button{padding:0 10px;font-size:12px}
+#trainName{min-width:0;width:48vw}#trainPrev,#trainNext{padding:0 12px}
+.railBar{gap:5px;flex-direction:column}.railBar button{min-height:36px;padding:0 10px}
+#railHint{font-size:11px}.railBottom{bottom:7px}
+}
+@media(max-height:510px){.railTop{top:5px}.railBottom{bottom:5px}#railHint{display:none}.railBar{flex-direction:row;gap:5px}#timetable{padding:10px}#timetable h2{font-size:16px;margin:4px 0 8px}.pickGrid{grid-template-columns:1fr 1fr}#routes{height:39dvh}#services{height:46dvh}}
+
+
+#book{max-width:95vw}
+#book .district .art{height:88px}
+.district .effect{font-size:16px;font-weight:700;line-height:1.4}
+.district .context{font-size:13px;line-height:1.6;color:#c5d7eb;min-height:48px;padding-top:4px}
+.district .growth{font-size:13px;line-height:1.55;color:#c0d3ea;margin:5px 0 13px}
+.district .growth strong{color:var(--tint)}
+.district .growth small,.district .policy small{margin:8px 0 3px}
+.district .action{min-height:40px;font-size:14px}
+.district .strategy{width:100%;text-align:left;line-height:1.6}
+.district .strategy span{display:block;font-weight:400}
+.district .strategy[aria-pressed=true]{border-color:var(--tint);background:#213a4d;color:var(--tint)}
+.district .extra button{color:#bbcada;font-weight:400;background:transparent;border-color:transparent;box-shadow:none}
+#book #districts+p{margin-top:16px}
+
+
+#panView{margin:0 auto 8px;display:flex;justify-content:center;gap:6px}
+#panView button{min-height:36px;font-size:13px}
+.photo #panView{display:none}
+#book .district .action{margin-top:0}
+#book .district .growth{min-height:84px}
+#book .district .art{width:100%;height:auto;max-height:110px;background-size:cover}
+#book .district .context{min-height:52px}
+@media(max-width:680px){#book .district .growth{min-height:0}#book .district .context{min-height:0;margin-bottom:10px}}
+
+#crossings,#ownBridge{display:flex;align-items:center;gap:8px}
+#crossings{margin-bottom:14px;flex-wrap:wrap}
+#crossings button{margin:0}
+#coastRide{background:#86f6e2;color:#0c2338;min-width:165px}
+#coastRide:before{content:'≈';font:bold 22px Georgia;margin-right:10px;vertical-align:middle}
+#bridgeList{background:#112d46;border:1px solid #88b7e37a;border-radius:8px;padding:9px;color:#e1faff;font:inherit;min-width:0}
+#linkRide{color:#ffbb97;flex-shrink:0}
+#linkRide:disabled{opacity:.6}
+#replayBridge{display:block;margin:0 auto 7px;border-color:#86ffe57a;min-height:32px;font-size:13px}
+.photo #replayBridge{display:none}
+#services button{min-height:68px}
+@media(max-width:680px){
+#coastRide,#ownBridge{width:100%}
+#bridgeList{flex:1;width:50%;font-size:12px}
+#services{height:auto;max-height:23dvh}
+#services button{min-height:0}
+#routes{height:26dvh}
+#crossings{margin-bottom:6px}
+#crossings button{min-height:34px;font-size:12px}
+#board{font-size:12px;white-space:nowrap}
+}
+@media(max-height:530px){#crossings{margin:4px 0}#crossings button{min-height:31px}#railHint{display:none}#routes{height:30dvh}#services{max-height:38dvh}}

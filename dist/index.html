@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>潮見市 2089 ｜ SHIOMI</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;color:#f5f7fc;background:#18233e;font:14px "Yu Gothic UI",Meiryo,sans-serif;overflow:hidden;--a:#86ffe5;--o:#ffb875;--bg:rgba(12,23,46,.91)}
+canvas{position:fixed;inset:0;touch-action:none;outline:0}
+#ui{position:fixed;inset:0;pointer-events:none}
+button,.glass,aside,dialog{background:var(--bg);border:1px solid #c1e3ff35;border-radius:14px;color:inherit;box-shadow:0 6px 24px #06142b22}
+button{font:inherit;cursor:pointer;pointer-events:auto;min-height:40px;padding:0 14px;font-weight:600;transition:.16s}
+button:hover,button:focus-visible{border-color:var(--a);color:var(--a)}
+button.on{background:var(--a);color:#102742;border-color:var(--a)}
+.row,header,nav,footer,#tools,.line{display:flex;align-items:center;gap:8px}
+header{position:absolute;top:18px;left:20px;right:20px;justify-content:space-between}
+.glass{padding:10px 16px;gap:19px}
+#brand{font-weight:800;font-size:21px;letter-spacing:3px;line-height:1.15;display:flex;gap:12px;align-items:center}
+#brand:before{content:'';width:36px;height:36px;border-radius:50%;background:linear-gradient(#ff9369 48%,transparent 48% 55%,#91ffe1 55% 64%,transparent 64% 72%,#91ffe1 72% 81%,transparent 81% 89%,#91ffe1 89%)}
+small{display:block;font-size:11px;letter-spacing:1.4px;color:#adbed9;font-weight:500}
+#brand small{font:10px monospace;letter-spacing:1.8px;margin-top:4px}
+b{font:600 18px 'Segoe UI',sans-serif;letter-spacing:.4px}
+em{color:var(--a);font:normal 12px monospace}
+.sep{height:30px;width:1px;background:#ffffff28}
+#time button,.line button{border-radius:8px;padding:0 11px;min-height:33px;box-shadow:none}
+#time{gap:6px}
+#time>div{margin-right:10px}
+#goal{position:absolute;left:20px;top:100px;padding:15px 18px;width:238px;pointer-events:auto}
+#goal small{color:var(--o);margin-bottom:6px}#goal b{font-size:15px}
+progress{display:block;width:100%;height:5px;accent-color:var(--a);margin:9px 0}
+#status{font-size:12px;color:#c1d4e9;line-height:1.7}
+nav{position:absolute;right:20px;top:100px;flex-direction:column}
+nav button{width:46px;height:46px;padding:0;font-size:19px}
+svg{width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+footer{position:absolute;bottom:18px;left:0;right:0;flex-direction:column;gap:10px}
+#tools{padding:7px;gap:4px;pointer-events:auto;max-width:97vw;overflow-x:auto;scrollbar-width:thin}
+#tools button{padding:8px 6px 6px;min-width:72px;line-height:1.65;font-size:13px;border-color:transparent;border-radius:9px;box-shadow:none}
+#tools svg{display:block;margin:auto auto 4px;width:28px;height:28px;color:var(--icon)}
+#tools .on svg{color:inherit}
+#tools small{font:11px monospace;letter-spacing:0;color:inherit;opacity:.8}
+#hint,#toast{padding:8px 16px;font-size:13px;text-align:center;border-radius:30px}
+#hint{background:#08162cd9}
+#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#101a33ed;color:var(--a);max-width:90%}
+#inspect{position:absolute;right:82px;top:100px;padding:18px;width:232px;pointer-events:auto}
+h2,h3,p{margin:0 0 14px}p{color:#c4d3eb;line-height:1.8}
+dialog{max-width:min(92vw,540px);padding:26px;background:#101d36}
+dialog::backdrop{background:#03152a88;backdrop-filter:blur(5px)}
+dialog .row{flex-wrap:wrap} dialog button{margin-top:5px}
+#close{float:right}#resume{position:absolute;bottom:18px;left:50%;transform:translateX(-50%)}
+[hidden]{display:none!important}.bad{color:#ff927d}
+@media(max-width:1020px){#tools button{min-width:61px}#brand:before,.sep{display:none}.glass{gap:10px;padding:9px}header{top:9px;left:9px;right:9px}nav{gap:4px}#goal{left:9px;top:82px}nav{right:9px;top:82px}}
+@media(max-width:760px){
+header{flex-wrap:wrap;gap:5px}#stats{order:3;width:100%;justify-content:space-around}#brand{font-size:16px;letter-spacing:1px}#brand small{font-size:9px}
+#time button{padding:0 7px}#time>div{margin:0}#time{gap:3px}
+b{font-size:14px}small{font-size:10px}#goal{top:134px;width:185px;padding:9px}#goal small,#status{font-size:10px}#goal b{font-size:12px}
+nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
+#inspect{top:134px;left:9px}footer{bottom:7px}#tools{padding:4px}#tools button{min-width:59px;padding:6px 2px}#hint{font-size:11px}#toast{top:46%;width:max-content}
+}
+@media(max-height:550px){#goal,#hint{display:none}nav{flex-direction:row;top:72px}nav button{width:35px;height:35px;min-height:0}#inspect{top:74px;left:8px}footer{bottom:4px}#tools button{padding:1px}#tools svg{width:20px;height:20px}}
+#goal{width:262px;max-height:calc(100dvh - 270px);overflow:auto;scrollbar-width:thin}
+#coach{border-top:1px solid #ffffff30;margin-top:10px;padding-top:10px;line-height:1.6}
+#lead{color:var(--a);font-size:15px}#why{font-size:14px;margin:5px 0 10px;color:#edf4ff}
+#coach.warn #lead,#risks.warn{color:var(--o)}#coach.danger #lead,#risks.danger{color:#ff988b}
+#goal button{width:100%;border-radius:8px;min-height:36px}
+#next{color:#102742;background:var(--a)}#risks{margin-top:8px}
+#pin{position:absolute;transform:translate(-50%,-125%);color:#062840;background:#89ffe5;box-shadow:0 0 0 4px #04162b70;white-space:nowrap;min-height:34px}
+#pin:after{content:'';position:absolute;top:100%;left:calc(50% - 8px);border:8px solid transparent;border-top-color:#89ffe5}
+#tools button.suggest:not(.on){border-color:var(--a);background:#184653}
+#report{max-height:85dvh;overflow:auto}#report h3{margin:18px 0 6px;color:var(--a)}#report p{margin-bottom:8px}
+#report .entry{border-bottom:1px solid #ffffff26;padding:10px 0}#report .entry button{margin:0 0 6px}
+@media(max-width:760px){#goal{width:210px;max-height:calc(100dvh - 276px)}#lead,#why,#goal button{font-size:12px}#coach{margin-top:5px;padding-top:5px}#why{margin:2px 0 6px}#goal button{min-height:30px}#goal:has(~ #inspect:not([hidden])){display:none}#stats small{letter-spacing:0}}
+@media(max-height:550px){#goal{display:block;top:75px;max-height:calc(100dvh - 156px);padding:8px;width:200px}#chapter,#bar,#status{display:none}#coach{margin:0;padding:0}#why,#lead,#goal button{font-size:12px}#goal button{min-height:27px}}
+#reward{position:fixed;top:16%;left:50%;transform:translateX(-50%);width:min(92vw,405px);text-align:center;background:linear-gradient(140deg,#1f3551fa,#0c172efa);border:1px solid #ffd686;box-shadow:0 0 48px #ffba5844;padding:19px;border-radius:18px;pointer-events:none;z-index:3}
+#reward small{color:#ffdc8a;font-weight:bold;letter-spacing:3px}#reward h2{font-size:21px;margin:9px 0 0}#reward strong{display:block;color:#ffdf85;font:bold 36px 'Segoe UI';margin:4px 0 10px;text-shadow:0 0 24px #ffa53870}
+#reward div{border-top:1px solid #ffffff30;padding-top:10px;color:var(--a)}
+#bar.near{accent-color:#ffce68}
+#goal .nearText{color:#ffda88}
+@media(prefers-reduced-motion:no-preference){#reward:not([hidden]){animation:win .46s ease-out} @keyframes win{0%{opacity:0;transform:translate(-50%,14px) scale(.85)}70%{transform:translate(-50%,0) scale(1.035)}}}
+@media(max-width:760px){#pin{transform:translate(-50%,8%)}#pin:after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#89ffe5}}
+#buildInfo{max-width:96vw;gap:6px}
+#built{background:#0b1a30f5;border:1px solid #7df5cc;border-radius:12px;padding:9px 16px;color:#fff;font-size:14px;box-shadow:0 4px 16px #03132755}
+#built strong{color:var(--a);margin-right:12px}
+#prior{flex-shrink:0;background:#112440f2;border-color:#99e5ff88}
+#buildInfo:not([hidden]):has(#built:not([hidden]))+#hint{display:none}
+@media(max-width:760px){#built{padding:6px 10px;font-size:12px}#built strong{display:block}#prior{font-size:12px;padding:0 10px}}
+#goal #bay{background:linear-gradient(105deg,#2b455d,#194c59);border-color:#79efda88;color:#a1ffed;margin-top:9px}
+#book{width:min(980px,95vw);max-width:91dvh;max-height:90dvh;overflow:auto;padding:24px;background:linear-gradient(135deg,#122749,#10172a)}
+#book h2{margin-bottom:6px}#book p{margin:5px 0 12px;line-height:1.55}
+#districts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.district{background:#07162caa;border:1px solid #ffffff25;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.district .art{width:100%;height:102px;stroke:none;background:linear-gradient(#304372,#ffbc88)}
+.district .copy{padding:14px;flex:1;display:flex;flex-direction:column}
+.district h3{color:var(--tint);font-size:19px;margin-bottom:4px}
+.district progress{accent-color:var(--tint);height:7px}
+.district .action{background:var(--tint);color:#102440;margin-top:auto}
+.district select{width:100%;background:#132b46;color:white;font:inherit;padding:8px;border:1px solid #ffffff35;border-radius:8px;margin:4px 0}
+.district .detail{color:#ffda93;font-size:13px}.district small{letter-spacing:.3px;font-size:12px}
+.district button{font-size:13px;padding:4px 8px;min-height:32px}
+#book .log{border-top:1px solid #ffffff25;margin-top:16px;padding-top:12px}
+#book .log p{font-size:13px;margin:5px 0}
+#book .tag{background:#284363;color:#8cffe2;border-radius:5px;padding:3px 6px;font-size:12px}
+#book .exit{position:sticky;top:0;float:right;z-index:2}
+#book button:disabled{opacity:.6;cursor:default}
+@media(max-width:760px){#districts{grid-template-columns:1fr}#book{padding:15px}#book h2{font-size:18px}#goal #bay{margin-top:5px}#goal{max-height:calc(100dvh - 281px)}}
+@media(max-height:550px){#goal{max-height:calc(100dvh - 160px)}}
+</style><link rel="stylesheet" href="rail.css">
+<canvas id="world"></canvas>
+<div id="ui">
+<header>
+<div class="row glass" id="brand"><div>潮見市<small>SHIOMI 2089</small></div></div>
+<div class="row glass" id="stats">
+<div><small>市の予算</small><b id="cash"></b> <em id="gain"></em></div><div class="sep"></div>
+<div><small>市民</small><b id="pop"></b></div><div><small>就業</small><b id="jobs"></b></div>
+<div><small>使用 / 発電 MW</small><b id="power"></b></div><div><small>幸福度</small><b id="mood"></b></div>
+</div>
+<div class="row glass" id="time"><div><small id="date"></small><b id="hour"></b> <em id="tide"></em></div>
+<button data-speed="0">Ⅱ</button><button class="on" data-speed="1">1×</button><button data-speed="3">3×</button></div>
+</header>
+<aside id="goal"><small id="chapter"></small><b id="mission"></b><progress id="bar" max="1"></progress><div id="status"></div>
+<section id="coach"><strong id="lead"></strong><div id="why"></div><button id="next"></button></section>
+<button id="bay">街の未来を選ぶ</button><button id="risks">街の診断・遊び方</button></aside>
+<button id="pin" hidden></button>
+<nav></nav>
+<aside id="inspect" hidden></aside>
+<footer><div class="row" id="buildInfo" hidden><div role="status" id="built" hidden></div><button id="prior" hidden>元の視点へ</button></div><div id="hint"></div><div class="row glass" id="tools"></div></footer>
+<div id="toast" hidden></div>
+</div>
+<div id="reward" role="status" hidden><small></small><h2></h2><strong></strong><div></div></div>
+<div id="flight" class="glass" hidden style="position:absolute;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;text-align:center"></div>
+<div id="railControls" hidden>
+<div class="row railTop"><button id="trainPrev" aria-label="前の列車">‹</button><button id="trainName"></button><button id="trainNext" aria-label="次の列車">›</button><button id="leaveTrain">降りる</button></div>
+<div class="railBottom"><button id="replayBridge" hidden>橋の始点から見る</button>
+<div id="panView" hidden><button data-side="1">左を見る</button><button data-side="0">正面</button><button data-side="-1">右を見る</button></div><div id="railHint">ドラッグで向きを調整　·　ホイール / ピンチでズーム</div>
+<div class="glass row railBar">
+<div class="row"><button data-view="steady">方向固定</button><button data-view="chase">追尾</button><button data-view="cab">車窓</button></div>
+<div class="row"><button id="slow" class="on">低速</button><button id="railReset">視点リセット</button><button id="snap" title="景色を画像に保存">写真</button><button id="railHide">隠す</button></div>
+</div></div></div>
+<button id="resume" hidden>都市に戻る　Esc</button>
+<dialog><button id="close">閉じる</button><h2>潮見市 <em>2089</em></h2>
+<p>東京湾の海上に、自分だけの街を築こう。隣接する島には自動で高架線が通ります。離れた島は「架線」で結び、中央駅までつなげましょう。</p>
+<p>住宅から職場までの距離、発電量、公園や食料で人口が変わります。潮力は潮の流れが速い時間に強くなります。満潮時の水没は「地盤」で防げます。</p>
+<p>クリックで建設・調査 ／ ドラッグで移動 ／ 右ドラッグで旋回 ／ ホイールでズーム。タッチは2本指で拡縮・旋回。Q・Eで回転、Zで取り消し、スペースで時間停止。</p>
+<p>紙飛行機ボタン（F）で配送機を操縦。目的地の光柱に近づくと報酬が入ります。列車ボタン（R）から「海上橋を渡る」を選ぶと海上の展望線に乗れます。展望線は観光専用で通勤や建設費には影響しません。自分で引いた架線も一覧から選べます。「調査」中に橋を直接押すと、その橋の始点から乗車できます。「調査」中は車両を直接選ぶこともできます。乗車中はドラッグか矢印キーで視点を動かし、左右のボタンで乗り換えます。</p><p>この端末に自動保存します。自由建築では建設費と維持費がかかりません。</p>
+<div class="row"><button id="free"></button><button id="export">街を書き出す</button><button id="import">読み込む</button><input type="file" id="file" accept=".json" hidden></div>
+<div class="row"><button id="new">新しい湾</button><button id="empty">駅から始める</button><button id="restore">初期の街へ</button></div>
+</dialog>
+<script src="three.min.js"></script><script src="city.js"></script><script src="bay.js"></script><script src="coast.js"></script><script src="view.js"></script><script src="guide.js"></script><script src="rail.js"></script></html>
