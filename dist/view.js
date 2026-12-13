@@ -85,14 +85,17 @@ scene.add(group)
 function part(shape,x,y,z,w,h,d,color,rot=0,bright=false,tilt=0,roll=0){
  let k=shape+(bright?'!':'')
  dummy.position.set(x,y,z);dummy.rotation.set(tilt,rot,roll,'YXZ');dummy.scale.set(w,h,d);dummy.updateMatrix()
- ;(batches[k]??=[]).push([dummy.matrix.clone(),C(color),owner])
+ ;(batches[k]??=[]).push([dummy.matrix.clone(),C(color),owner,spinPart])
 }
 const box=(...p)=>part('box',...p),cyl=(x,y,z,r,h,color,bright=false)=>part('round',x,y,z,r,h,r,color,0,bright)
 function flush(){
  for(let [k,list] of Object.entries(batches)){
  let mesh=new A.InstancedMesh(geos[k.replace('!','')],kit.materials[k]||(k.endsWith('!')?neon:lit),list.length)
  mesh.castShadow=mesh.receiveShadow=!mesh.material.isMeshBasicMaterial
- list.forEach(([mat,col],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col)})
+ list.forEach(([mat,col,,motion],i)=>{
+  mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col)
+  if(motion)spinning.push({mesh,i,mat,motion})
+ })
  mesh.userData.ids=list.map(v=>v[2]);group.add(mesh)
  }
  batches={}
@@ -127,6 +130,7 @@ function build(id){
  box(x+cos(a)*4.39,y+.101,z+sin(a)*4.39,.07,.03,3.3,0xf6e2b9,-a)
  }
  if(districtAt(id)){buildDistrict(id,x,y,z);return}
+ if((v.form||k==='gen')&&v.form!=='wind'){buildForm(v,x,y,z);return}
  if(k==='hub'){
  halos.add(x,y+20,z,2.4,pink);halos.add(x,y+12.9,z+2.5,5,gold)
  cyl(x,y+.58,z,3.85,1.14,white)
@@ -228,8 +232,9 @@ function makeTrain(points,i,a,b,kind='local',span=0){
 function tracks(){
  const local=planFleet()
  coastLine()
- for(let id in city.tiles){
- if(!adj[id].length)continue
+ const stops=new Set()
+ for(const [a,b] of edges)if(local.has(edgeKey(a,b))||dist(a,b)>1){stops.add(a);stops.add(b)}
+ for(let id of stops){
  for(let i=0;i<24;i++){
  let a=i*T/24,p=port(id,a);rail(p,port(id,a+T/24))
  if(i%4===0)cyl(p.x,p.y-.84,p.z,.17,1.67,ink)
@@ -238,6 +243,11 @@ function tracks(){
  edges.forEach(([a,b],i)=>{
  let [x,z]=pos(a),[X,Z]=pos(b),theta=Math.atan2(Z-z,X-x),p=port(a,theta),q=port(b,theta+PI)
  let pts=[p],long=dist(a,b)>1
+ if(!long&&!local.has(edgeKey(a,b))){
+  const start=vec(x,height(a)+.1,z),end=vec(X,height(b)+.1,Z)
+  beam(start.clone().lerp(end,.39),start.clone().lerp(end,.61),1.2,.14,0xa7bfd0)
+  return
+ }
  if(long){
  owner='@'+edgeKey(a,b)
  let across=Object.keys(city.tiles).some(id=>{
@@ -290,7 +300,7 @@ function rebuild(){
  renderer.shadowMap.needsUpdate=true
  let previous=new Map(trains.map(t=>[t.id,t.distance/t.length])),riding=trains[rideIndex]?.id
  group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});group.clear();koiPoint=null;fans=[];boats=[];trains=[];people=[]
- halos.reset();resetDistrictArt();landscape();for(let id in city.tiles){owner=id;build(id)}owner=null;tracks();flush();halos.finish(group)
+ spinning=[];halos.reset();resetDistrictArt();landscape();for(let id in city.tiles){owner=id;build(id)}owner=null;tracks();pairLights();flush();halos.finish(group)
  for(let tr of trains)if(previous.has(tr.id))tr.distance=previous.get(tr.id)*tr.length
  if(ride){rideIndex=trains.findIndex(t=>t.id===riding);if(rideIndex<0){rideIndex=0;tour()}}
  for(let i=0;i<min(100,Object.keys(city.tiles).length*4);i++){
@@ -300,7 +310,7 @@ function rebuild(){
  }
 }
 function animateCity(dt){
- animateDistricts(dt)
+ animateDistricts(dt);spinBuildings()
  let hour=city.time%24,day=clamp(.48+.85*sin((hour-6)*PI/12),0,1),dusk=max(0,1-abs(day-.5)*2)
  halos.darkness.value=.09+.55*(1-day)
  shared.day.value=day;shared.dusk.value=dusk;shared.clock.value+=dt
@@ -410,6 +420,7 @@ onkeydown=e=>{
   const id=cursor?hit(...cursor,true):selected||window.quickTarget?.()
   upgrade(id);return
  }
+ if(k==='b'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){showCatalog();return}
  if(k==='escape')choose('pick')
  keys.add(k)
  if(!e.repeat){
@@ -507,7 +518,7 @@ function pilot(dt){
  camera.position.copy(p).addScaledVector(f,-11);camera.position.y+=5.5
  camera.lookAt(p.clone().addScaledVector(f,6).add(vec(0,-3.2,0)))
  let distance=hypot(dx,dz),arrow=abs(err)<.2?'↑':err>0?'↱':'↰'
- $('#flight').innerHTML='<b style="color:#82ffe4">'+arrow+' '+round(distance*10)+' m</b>　'+kinds[city.tiles[flight.dest].type][0]+'　配達 '+flight.count+'件<small>W 前進　A D 旋回　S 後退　／　画面の左右を長押し</small>'
+ $('#flight').innerHTML='<b style="color:#82ffe4">'+arrow+' '+round(distance*10)+' m</b>　'+buildingName(city.tiles[flight.dest])+'　配達 '+flight.count+'件<small>W 前進　A D 旋回　S 後退　／　画面の左右を長押し</small>'
  if(distance<4.5){
  city.coins+=120;flight.count++;chime(780);delivery(flight.dest);save()
  }

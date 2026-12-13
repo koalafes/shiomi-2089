@@ -54,21 +54,23 @@ const objectives=[
  ['幸福度90%を達成',90,s=>s.happy],
  ['人口1000人の海上都市',1000,s=>s.pop]]
 function simulate(tick=false){
- let a=city.tiles,ids=Object.keys(a),grid=paths('0,0'),s={pop:0,work:0,houses:0,food:45,energy:12,load:0,parks:0,upkeep:0,rev:0,offline:0,wet:0,joy:0}
+ let a=city.tiles,ids=Object.keys(a),grid=paths('0,0'),s={capacity:0,extraPower:0,pop:0,work:0,houses:0,food:45,energy:12,load:0,parks:0,upkeep:0,rev:0,offline:0,wet:0,joy:0}
  live={};routes=[]
  for(let i of ids){
- let v=a[i],n=v.n,k=v.type,o=live[i]={connected:!!grid[i],jobs:0,workers:0}
- if(k==='home'){s.pop+=round(v.p);s.houses+=n}
+ let v=a[i],n=v.n,k=v.type,f=design(v),o=live[i]={connected:!!grid[i],jobs:0,workers:0}
+ if(k==='home'){s.pop+=round(v.p);s.houses+=n;s.capacity+=f.beds*n}
  if(flood(i))s.wet++
  if(!grid[i]){s.offline++;continue}
- let output=k==='gen'?generated(n):0
- s.energy+=output;o.power=output-({home:3+[0,1,0,2][season()],shop:4,farm:2,lab:9,park:1}[k]||0)*n;s.load+=output-o.power
- s.upkeep+=({home:2,shop:3,gen:3,lab:7,farm:2,park:1}[k]||0)*n
- if(k==='farm')s.food+=harvest()*n
+ let output=k==='gen'?generation(v):(f?.power||0)*n
+ if(k!=='gen')s.extraPower+=output
+ s.rev+=(f?.rent||0)*n
+ s.energy+=output;o.power=output-((f?.load??({home:3,shop:4,farm:2,lab:9,park:1}[k]||0))+(k==='home'?[0,1,0,2][season()]:0))*n;s.load+=output-o.power
+ s.upkeep+=(f?.cost||{home:2,shop:3,gen:3,lab:7,farm:2,park:1}[k]||0)*n
+ s.food+=(f?.food||(k==='farm'?harvest():0))*n
  if(k==='park')s.parks+=n
- o.jobs=({lab:95,shop:45,gen:8,farm:22,hub:16}[k]||0)*n
+ o.jobs=(f?.jobs||{lab:95,shop:45,gen:8,farm:22,hub:16}[k]||0)*n
  }
- applyDistricts(s)
+ applyDistricts(s);applyPairs(s)
  let supply=min(1,s.energy/max(1,s.load)),food=min(1,s.food/max(1,s.pop))
  for(let i of ids){
  let v=a[i],o=live[i]
@@ -78,13 +80,13 @@ function simulate(tick=false){
  for(let j of Object.keys(net).sort((a,b)=>net[a].length-net[b].length)){
  let len=net[j].length
  if(len>8)continue
- if(a[j].type==='park'&&len<=4)parks+=a[j].n
+ if((a[j].type==='park'||design(a[j])?.green)&&len<=4)parks+=a[j].n
  let job=live[j],num=min(left,max(0,floor(job.jobs*supply)-job.workers))
- if(num){routes.push({path:net[j],num});job.workers+=num;s.work+=num;left-=num;s.rev+=num*(a[j].type==='lab'?.55:.36)}
+ if(num){routes.push({path:net[j],num});job.workers+=num;s.work+=num;left-=num;s.rev+=num*(design(a[j])?.rate||(a[j].type==='lab'?.55:.36))}
  }
- let happiness=min(100,s.bonus+round(12+22*supply+22*food+min(18,parks*9)+26*(1-left/max(1,round(v.p)))))
+ let happiness=min(100,s.bonus+(design(v).joy||0)*v.n+round(12+22*supply+22*food+min(18,parks*9)+26*(1-left/max(1,round(v.p)))))
  o.happy=happiness;s.joy+=happiness*round(v.p)
- if(tick)v.p=clamp(v.p+clamp(60*v.n*happiness/100*supply*food-v.p,-2,3),0,v.n*60)
+ if(tick)v.p=clamp(v.p+clamp(design(v).beds*v.n*happiness/100*supply*food-v.p,-2,3),0,v.n*design(v).beds)
  }
  s.happy=round(s.joy/max(s.pop,1));s.income=round(s.rev+s.pop*.08-s.upkeep+10)
  if(tick&&!city.free)city.coins=max(0,city.coins+s.income)
@@ -93,7 +95,7 @@ function simulate(tick=false){
  if(tick&&q&&q[2](s)>=q[1]){
  city.quest++;city.coins+=500;window.celebrate?.(q[0],city.quest)
  }
- stats=s;hud()
+ stats=s;recordPlans(s);hud()
 }
 function hud(){
  let s=stats,q=objectives[city.quest],hour=city.time%24
@@ -107,19 +109,19 @@ function hud(){
  $('#chapter').textContent=q?'都市目標　0'+(city.quest+1)+'　/　05':'海上都市完成'
  $('#mission').textContent=q?q[0]:'自由に開拓しよう'
  $('#bar').value=q?min(1,q[2](s)/q[1]):1
- $('#status').textContent='食料 '+s.food+'人分　路線 '+edges.length+'区間'+(s.offline?'　未接続 '+s.offline:'')+(s.wet?'　浸水 '+s.wet:'')+(s.load>s.energy?'　⚠ 発電不足':'')+(s.pop>s.food?'　⚠ 食料不足':'')+(tide()>1.95?'　⚠ 高潮警報':'')
+ $('#status').textContent='食料 '+s.food+'人分　接続 '+edges.length+'区間'+(s.offline?'　未接続 '+s.offline:'')+(s.wet?'　浸水 '+s.wet:'')+(s.load>s.energy?'　⚠ 発電不足':'')+(s.pop>s.food?'　⚠ 食料不足':'')+(tide()>1.95?'　⚠ 高潮警報':'')
  window.updateCoach?.()
  if(selected&&(!$('#inspect').matches(':hover')||$('#inspect').hidden))inspect(selected)
 }
 function upgradeable(v){return v&&!['hub','land'].includes(v.type)}
 function upgradeText(v){
- return v.n>=3?'Lv.3　増築上限':'増築　'+(city.free?'無料':'¥'+kinds[v.type][1]*v.n)
+ return v.n>=3?'Lv.3　増築上限':'増築　'+(city.free?'無料':'¥'+priceOf(v)*v.n)
 }
 function upgrade(id){
  const v=city.tiles[id]
  if(!upgradeable(v))return toast('増築する建物にカーソルを合わせてください')
  if(v.n>=3)return toast('すでに最大レベルです')
- if(!pay(kinds[v.type][1]*v.n))return
+ if(!pay(priceOf(v)*v.n))return
  if(selected&&selected!==id)choose('pick')
  window.clearPin?.()
  v.n++
@@ -130,7 +132,7 @@ function upgrade(id){
 function askDig(id){
  const v=city.tiles[id],dialog=$('#dig')
  if(!v||v.type==='hub'||v.h<1||dialog.open)return
- $('#digInfo').textContent=kinds[v.type][0]+'（区画 '+id+'）の標高が '+height(id).toFixed(2)+' m から '+(height(id)-1.15).toFixed(2)+' m に下がり、浸水しやすくなります。'
+ $('#digInfo').textContent=buildingName(v)+'（区画 '+id+'）の標高が '+height(id).toFixed(2)+' m から '+(height(id)-1.15).toFixed(2)+' m に下がり、浸水しやすくなります。'
  dialog.querySelector('form').onsubmit=e=>{
   if(e.submitter?.id!=='digOK'||city.tiles[id]!==v||v.h<1)return
   snapshot();v.h--;refresh();inspect(id)
@@ -142,7 +144,7 @@ function inspect(id){
  if(selected!==id)window.hideResult?.()
  selected=id;let o=live[id],k=v.type
  $('#inspect').hidden=false
- $('#inspect').innerHTML='<button id="dismiss" style="float:right">×</button><small>区画 '+id+'</small><h3>'+(districtAt(id)?visions[bay().sites.indexOf(districtAt(id))].name:kinds[k][0])+'　Lv.'+v.n+'</h3><p>'+(flood(id)?'浸水中。地盤を上げて復旧':!o.connected?'中央駅への接続が必要':k==='home'?'住民 '+round(v.p)+' 人　幸福度 '+o.happy+'%':o.jobs?'就業 '+o.workers+' / '+o.jobs+'人':kinds[k][2])+'<br>標高 '+height(id).toFixed(1)+' m'+(safeHeight(id)>height(id)?'（防潮圏）':'')+'　'+(o.power||0)+' MW</p>'+(upgradeable(v)?'<button id="up" aria-keyshortcuts="U" '+(v.n>=3?'disabled':'')+'>'+upgradeText(v)+'</button>':'')
+ $('#inspect').innerHTML='<button id="dismiss" style="float:right">×</button><small>区画 '+id+'</small><h3>'+(districtAt(id)?visions[bay().sites.indexOf(districtAt(id))].name:buildingName(v))+'　Lv.'+v.n+'</h3><p>'+(flood(id)?'浸水中。地盤を上げて復旧':!o.connected?'中央駅への接続が必要':k==='home'?'住民 '+round(v.p)+' 人　幸福度 '+o.happy+'%':o.jobs?'就業 '+o.workers+' / '+o.jobs+'人':kinds[k][2])+'<br>標高 '+height(id).toFixed(1)+' m'+(safeHeight(id)>height(id)?'（防潮圏）':'')+'　'+(o.power||0)+' MW</p>'+(upgradeable(v)?'<button id="up" aria-keyshortcuts="U" '+(v.n>=3?'disabled':'')+'>'+upgradeText(v)+'</button>':'')
  $('#dismiss').onclick=()=>choose('pick')
  if(v.h>0&&k!=='hub'){
  let lower=document.createElement('button');lower.id='lower';lower.textContent='掘削（地盤 −1段）';lower.onclick=()=>askDig(id);$('#inspect').append(lower)}
@@ -155,6 +157,7 @@ function inspect(id){
  }
  $('#inspect').append(sw)
  }
+ extras(id)
  if($('#up'))$('#up').onclick=()=>upgrade(id)
 }
 function pay(n){
@@ -177,7 +180,7 @@ function act(id){
  if(!v||v.type==='hub')return
  if(districtAt(id))return toast('名所です。「名所を育てる」で移転か休止を選べます')
  snapshot()
- if(!city.free&&!v.gift&&v.type!=='land')city.coins+=floor(kinds[v.type][1]*v.n/2)
+ if(!city.free&&!v.gift&&v.type!=='land')city.coins+=floor(priceOf(v)*v.n/2)
  if(v.type==='land'){delete a[id];city.links=city.links.filter(l=>!l.includes(id))}
  else a[id]=island('land',v.h)
  }else if(tool==='land'&&v){
@@ -185,8 +188,11 @@ function act(id){
  if(!pay(80))return;v.h++
  }else{
  if(v&&v.type!=='land'){choose('pick');return inspect(id)}
- if(!pay(kinds[tool][1]))return
+ const spec=forms[blueprint]
+ if(spec&&(!unlocked(spec)||spec.type!==tool))return choose('pick')
+ if(!pay(spec?.price??kinds[tool][1]))return
  a[id]=island(tool,v?v.h:1);a[id].gift=city.free
+ if(spec)a[id].form=spec.id
  if(tool==='home')a[id].p=0
  }
  selected=null;$('#inspect').hidden=true;window.clearPin?.();refresh();if(tool!=='remove')window.buildingResult?.(id,tool,false,oldHeight);chime(tool==='remove'?160:440)
@@ -195,7 +201,7 @@ function refresh(){window.hideResult?.();graph();simulate();rebuild();save()}
 function choose(k,keepResult=false){
  window.clearPin?.()
  if(!keepResult)window.hideResult?.()
- tool=k;first=selected=null;$('#inspect').hidden=true
+ window.resetPlan?.();tool=k;first=selected=null;$('#inspect').hidden=true
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===k))
  $('#hint').textContent=k==='pick'?(innerWidth<750?'島をタップして増築　·　2本指でズーム・回転':'建物にカーソルを合わせて U で増築　·　ドラッグで移動　·　右ドラッグで旋回'):kinds[k][2]
 }
@@ -223,9 +229,9 @@ $('#file').onchange=async e=>{
  let f=e.target.files[0];if(f.size>500000)throw Error()
  let v=JSON.parse(await f.text()),valid=i=>typeof i==='string'&&/^-?\d{1,2},-?\d{1,2}$/.test(i)&&dist(i,'0,0')<=22
  if(v.tiles['0,0'].type!=='hub'||!Number.isInteger(v.quest)||v.quest<0||v.quest>5||![v.coins,v.time,v.seed].every(n=>Number.isFinite(n)&&n>=0&&n<1e12)||!Array.isArray(v.links)||v.links.length>4000)throw Error()
- for(let [i,o] of Object.entries(v.tiles))if(!valid(i)||(o.color!==undefined&&(!Number.isInteger(o.color)||o.color<0||o.color>0xffffff))||!['home','shop','hub','gen','lab','farm','park','land'].includes(o.type)||![1,2,3].includes(o.n)||![0,1,2,3].includes(o.h)||!Number.isFinite(o.p)||o.p<0||o.p>180)throw Error()
+ for(let [i,o] of Object.entries(v.tiles))if(!valid(i)||(o.color!==undefined&&(!Number.isInteger(o.color)||o.color<0||o.color>0xffffff))||!['home','shop','hub','gen','lab','farm','park','land'].includes(o.type)||![1,2,3].includes(o.n)||![0,1,2,3].includes(o.h)||!Number.isFinite(o.p)||o.p<0||o.p>330)throw Error()
  for(let l of v.links)if(!Array.isArray(l)||l.length!==2||!l.every(i=>valid(i)&&v.tiles[i]))throw Error()
- validateBay(v);reset(v)
+ validatePlans(v);validateBay(v);reset(v)
  }catch{toast('保存データを読み込めません');$('dialog').close()}
  e.target.value=''
 }
