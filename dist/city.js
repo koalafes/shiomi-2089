@@ -23,11 +23,29 @@ function initial(empty=false){
 }
 const saveKey='shiomi2089-v1', hash=(x,y=0)=>{let a=sin(x*78.233+y*123.857+city.seed)*43758.545;return a-floor(a)}
 let city=initial(),historyStack=[],tool='pick',first=null,selected=null,speed=1,stats={},edges=[],adj={},live={},routes=[],notify,muted=true
-try{city=JSON.parse(localStorage.getItem(saveKey))||city}catch{}
+// Store inactive cities outside the active city so local undo stays small.
+let region=0,islands=[null,null,null],histories=[[],[],[]]
+function worldData(){
+ const slots=islands.slice();slots[region]=city
+ return {format:'shiomi-islands-1',region,islands:slots}
+}
+function loadWorld(data){
+ if(data.format==='shiomi-islands-1'){
+  if(![0,1,2].includes(data.region)||!Array.isArray(data.islands)||data.islands.length!==3||!data.islands[0]||!data.islands[data.region])throw Error()
+  region=data.region;islands=data.islands.slice();city=islands[region];islands[region]=null
+ }else city=data
+}
+try{const saved=JSON.parse(localStorage.getItem(saveKey));if(saved)loadWorld(saved)}catch{}
 function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(notify);notify=setTimeout(()=>$('#toast').hidden=true,2800)}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(city))}catch{toast('自動保存できません。メニューから書き出してください')}}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify(worldData()))}catch{toast('自動保存できません。メニューから書き出してください')}}
 function snapshot(){historyStack.push(JSON.stringify(city));if(historyStack.length>50)historyStack.shift()}
-function undo(){if(!historyStack.length)return toast('戻せる操作はありません');city=JSON.parse(historyStack.pop());choose('pick');refresh();toast('直前の操作前に戻しました')}
+function undo(){if(!historyStack.length)return toast('戻せる操作はありません');const previous=JSON.parse(historyStack.pop())
+ if(previous.format==='shiomi-islands-1'){loadWorld(previous);cameras.fill(null);histories=[[],[],[]];historyStack=[];center()}
+ else {
+  city=previous
+  for(const field of ['permits','built'])city[field]=[...new Set([...(city[field]||[]),...islands.flatMap(v=>v?.[field]||[])])]
+ }
+ choose('pick');refresh();toast('直前の操作前に戻しました')}
 function height(id){return 1.3+city.tiles[id].h*1.15}
 function graph(){
  adj={};edges=[]
@@ -54,7 +72,7 @@ const objectives=[
  ['幸福度90%を達成',90,s=>s.happy],
  ['人口1000人の海上都市',1000,s=>s.pop]]
 function simulate(tick=false){
- let a=city.tiles,ids=Object.keys(a),grid=paths('0,0'),s={capacity:0,extraPower:0,pop:0,work:0,houses:0,food:45,energy:12,load:0,parks:0,upkeep:0,rev:0,offline:0,wet:0,joy:0}
+ let a=city.tiles,ids=Object.keys(a),grid=paths('0,0'),s={capacity:0,extraPower:0,pop:0,work:0,houses:0,food:45,energy:region===2?36:12,load:0,parks:0,upkeep:0,rev:0,offline:0,wet:0,joy:0}
  live={};routes=[]
  for(let i of ids){
  let v=a[i],n=v.n,k=v.type,f=design(v),o=live[i]={connected:!!grid[i],jobs:0,workers:0}
@@ -95,7 +113,7 @@ function simulate(tick=false){
  if(tick&&q&&q[2](s)>=q[1]){
  city.quest++;city.coins+=500;window.celebrate?.(q[0],city.quest)
  }
- stats=s;recordPlans(s);hud()
+ stats=s;recordPlans(s);islandStatus();hud()
 }
 function hud(){
  let s=stats,q=objectives[city.quest],hour=city.time%24
@@ -209,7 +227,7 @@ function svg(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}
 for(let [k,[name,cost,desc,color,icon]] of Object.entries(kinds)){
  if(k==='hub')continue
  let b=document.createElement('button');b.dataset.tool=k;b.title=desc;b.style.setProperty('--icon',color)
- b.innerHTML=svg(icon)+name+'<small>'+(cost?'¥'+cost:k==='remove'?'回収':'詳細')+'</small>';b.onclick=()=>choose(k);$('#tools').append(b)
+ b.innerHTML=svg(icon)+'<span>'+name+'</span><small>'+(cost?'¥'+cost:k==='remove'?'回収':'詳細')+'</small>';b.onclick=()=>selectTool(k);$('#tools').append(b)
 }
 choose('pick')
 let ctx
@@ -218,20 +236,32 @@ function setSpeed(n){if(n)window.started?.();speed=n;window.updateCoach?.();docu
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed))
 $('#close').onclick=()=>$('dialog').close()
 function modeButton(){$('#free').textContent=city.free?'都市運営に切替':'自由建築に切替'}
-$('#free').onclick=()=>{snapshot();city.free=!city.free;modeButton();simulate();save();$('dialog').close()}
+$('#free').onclick=()=>{snapshot();city.free=!city.free;choose('pick');modeButton();simulate();save();$('dialog').close()}
 function reset(v){snapshot();city=v;choose('pick');refresh();center();$('dialog').close();toast('街を変更しました。Zで元に戻せます')}
 $('#new').onclick=()=>{let v=initial(true);v.seed=floor(Math.random()*1e6);for(let i=0;i<38;i++){let a=floor(Math.random()*17)-8,b=floor(Math.random()*17)-8;if(dist(key(a,b),'0,0')>2)v.tiles[key(a,b)]=island(Math.random()<.45?'park':'land',floor(Math.random()*3))}reset(v)}
-$('#empty').onclick=()=>reset(initial(true));$('#restore').onclick=()=>reset(initial())
-$('#export').onclick=()=>{let a=document.createElement('a');a.download='shiomi.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(city)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#empty').onclick=()=>reset(initial(true));$('#restore').onclick=()=>reset(region?pioneer(region):initial())
+$('#export').onclick=()=>{let a=document.createElement('a');a.download='shiomi.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(worldData())],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('#import').onclick=()=>$('#file').click()
-$('#file').onchange=async e=>{
- try{
- let f=e.target.files[0];if(f.size>500000)throw Error()
- let v=JSON.parse(await f.text()),valid=i=>typeof i==='string'&&/^-?\d{1,2},-?\d{1,2}$/.test(i)&&dist(i,'0,0')<=22
+function validateCity(v){
+ let valid=i=>typeof i==='string'&&/^-?\d{1,2},-?\d{1,2}$/.test(i)&&dist(i,'0,0')<=22
  if(v.tiles['0,0'].type!=='hub'||!Number.isInteger(v.quest)||v.quest<0||v.quest>5||![v.coins,v.time,v.seed].every(n=>Number.isFinite(n)&&n>=0&&n<1e12)||!Array.isArray(v.links)||v.links.length>4000)throw Error()
  for(let [i,o] of Object.entries(v.tiles))if(!valid(i)||(o.color!==undefined&&(!Number.isInteger(o.color)||o.color<0||o.color>0xffffff))||!['home','shop','hub','gen','lab','farm','park','land'].includes(o.type)||![1,2,3].includes(o.n)||![0,1,2,3].includes(o.h)||!Number.isFinite(o.p)||o.p<0||o.p>330)throw Error()
  for(let l of v.links)if(!Array.isArray(l)||l.length!==2||!l.every(i=>valid(i)&&v.tiles[i]))throw Error()
- validatePlans(v);validateBay(v);reset(v)
+ validatePlans(v);validateBay(v)
+ if(v.routeOpen!==undefined&&typeof v.routeOpen!=='boolean')throw Error()
+}
+function importWorld(data){
+ if(data.format!=='shiomi-islands-1'){validateCity(data);reset(data);return}
+ if(!Array.isArray(data.islands)||data.islands.length!==3||![0,1,2].includes(data.region)||!data.islands[0]||!data.islands[data.region])throw Error()
+ for(const v of data.islands)if(v!==null)validateCity(v)
+ const before=JSON.stringify(worldData())
+ loadWorld(data);cameras.fill(null);histories=[[],[],[]];historyStack=[before]
+ choose('pick');refresh();center();$('dialog').close();toast('島を読み込みました。Zで元に戻せます')
+}
+$('#file').onchange=async e=>{
+ try{
+ let f=e.target.files[0];if(f.size>2500000)throw Error()
+ importWorld(JSON.parse(await f.text()))
  }catch{toast('保存データを読み込めません');$('dialog').close()}
  e.target.value=''
 }

@@ -15,7 +15,7 @@
 #cards button{position:relative;display:flex;flex-direction:column;background:#112d45;border:1px solid #47677c;overflow:hidden;box-shadow:none;padding:0;text-align:left;margin:0}
 #cards button:not(:disabled):hover{border-color:var(--a);background:#17405a;color:white}
 #cards button:disabled{cursor:default}
-#cards .mini{display:block;width:100%;aspect-ratio:1.26;background:#102639 url(catalog.webp) calc(var(--col)*100%/3) calc(var(--row)*20%)/400% 600%}
+#cards .mini,#plans .mini{display:block;width:100%;aspect-ratio:1.26;background:#102639 url(catalog.webp) calc(var(--col)*100%/3) calc(var(--row)*20%)/400% 600%}
 #cards .sheet{display:flex;width:100%;flex:1;flex-direction:column;padding:14px;gap:5px}
 #cards strong{font-size:17px}
 #cards small,#catalogNote,.match{font-size:14px;letter-spacing:0;line-height:1.55;color:#bad4e6;font-weight:400}
@@ -43,4 +43,29 @@
  .offer{padding:6px}
  #catalog h2{font-size:21px}
  #collection{font-size:12px}
+}
+
+#tools [aria-controls="plans"]{position:relative}
+#tools [aria-controls="plans"]::after{content:'';position:absolute;top:9px;right:7px;width:6px;height:6px;border-top:2px solid;border-left:2px solid;transform:rotate(45deg);opacity:.8}
+#tools [aria-expanded="true"]::after{transform:rotate(225deg);top:6px}
+footer:has(#plans:not([hidden])) #hint{display:none}
+#plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(866px,97vw);pointer-events:auto;background:#081c32f7;border:1px solid #588195;border-radius:14px;box-shadow:0 6px 22px #010d1f88;padding:6px}
+#plans button{display:flex;align-items:center;gap:6px;text-align:left;padding:5px;border-radius:9px;background:#163149;line-height:1.35}
+#plans button[aria-pressed=true]{border-color:var(--a);background:#154d54}
+#plans button[aria-disabled=true]{cursor:help;color:#c3d2df;background:#10263b}
+#plans .mini{flex:none;width:34%;border-radius:6px}
+#plans .locked .mini{filter:grayscale(.7);opacity:.75}
+#plans strong{font-size:14px}
+#plans small{color:var(--a);font-size:13px;margin-top:3px;letter-spacing:0}
+#plans [aria-disabled=true] small{color:#ffd092}
+@media(max-width:780px){
+ #plans{width:min(540px,97vw);grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:4px}
+ #plans strong{font-size:13px}
+ #plans small{font-size:12px}
+ #plans .mini{width:29%}
+}
+@media(max-height:550px){
+ #plans{grid-template-columns:repeat(4,minmax(0,1fr));width:97vw}
+ #plans .mini{display:none}
+ #plans button{padding:4px 7px}
 }

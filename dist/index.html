@@ -111,17 +111,17 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 #lower{color:#ffc49d;min-height:34px;width:100%;font-size:13px;background:transparent}
 #inspect{max-height:calc(100dvh - 226px);overflow:auto}
 @media(max-height:550px){#inspect{max-height:calc(100dvh - 154px)}}
-#weather{white-space:nowrap}@media(max-width:470px){#brand{display:none}#time{width:100%;justify-content:space-between}}</style><link rel="stylesheet" href="catalog.css"><link rel="stylesheet" href="rail.css">
+#weather{white-space:nowrap}@media(max-width:470px){#brand{display:none}#time{width:100%;justify-content:space-between}}</style><link rel="stylesheet" href="catalog.css"><link rel="stylesheet" href="islands.css"><link rel="stylesheet" href="rail.css">
 <canvas id="world"></canvas>
 <div id="ui">
 <header>
-<div class="row glass" id="brand"><div>潮見市<small>SHIOMI 2089</small></div></div>
+<button class="row glass" id="brand" title="島を移動・開拓（M）"><span><span id="portName">潮見市</span><small>島を移動・開拓　M</small></span></button>
 <div class="row glass" id="stats">
 <div><small>市の予算</small><b id="cash"></b> <em id="gain"></em></div><div class="sep"></div>
 <div><small>市民</small><b id="pop"></b></div><div><small>就業</small><b id="jobs"></b></div>
 <div><small>使用 / 発電 MW</small><b id="power"></b></div><div><small>幸福度</small><b id="mood"></b></div>
 </div>
-<div class="row glass" id="time"><div><small id="date"></small><b id="hour"></b> <em id="tide"></em></div>
+<div class="row glass" id="time"><button id="portMobile" aria-label="島を移動・開拓">島</button><div><small id="date"></small><b id="hour"></b> <em id="tide"></em></div>
 <button data-speed="0">Ⅱ</button><button class="on" data-speed="1">1×</button><button data-speed="3">3×</button></div>
 </header>
 <aside id="goal"><small id="chapter"></small><b id="mission"></b><progress id="bar" max="1"></progress><div id="status"></div>
@@ -131,7 +131,7 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 <button id="pin" hidden></button>
 <nav></nav>
 <aside id="inspect" hidden></aside>
-<footer><div class="row" id="buildInfo" hidden><div role="status" id="built" hidden></div><button id="prior" hidden>元の視点へ</button></div><div id="hint"></div><div class="row glass" id="tools"><button id="library" title="建築図鑑（B）"><svg viewBox="0 0 24 24"><path d="M2 4h7l3 2 3-2h7v15h-7l-3 2-3-2H2zM12 6v15M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>建築図鑑<small>解放 6/24</small></button></div></footer>
+<footer><div class="row" id="buildInfo" hidden><div role="status" id="built" hidden></div><button id="prior" hidden>元の視点へ</button></div><div id="hint"></div><div id="plans" role="group" hidden></div><div class="row glass" id="tools"><button id="library" title="建築図鑑（B）"><svg viewBox="0 0 24 24"><path d="M2 4h7l3 2 3-2h7v15h-7l-3 2-3-2H2zM12 6v15M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>建築図鑑<small>解放 6/24</small></button></div></footer>
 <div id="toast" hidden></div>
 </div>
 <div id="reward" role="status" hidden><small></small><h2></h2><strong></strong><div></div></div>
@@ -146,15 +146,18 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 </div></div></div>
 <button id="resume" hidden>都市に戻る　Esc</button>
 <dialog><button id="close">閉じる</button><h2>潮見市 <em>2089</em></h2>
-<p>東京湾の海上に、自分だけの街を築こう。隣の島とは歩道で自動接続。高架線は列車の通る区間と架線に設置されます。建築図鑑（B）で24種類の施設を比較できます。離れた島は「架線」で結び、中央駅までつなげましょう。</p>
+<p>東京湾の海上に、自分だけの街を築こう。隣の島とは歩道で自動接続。高架線は列車の通る区間と架線に設置されます。下の建築ボタンを押すと4種類から選べます。建築図鑑（B）で24種類の施設を比較できます。離れた島は「架線」で結び、中央駅までつなげましょう。</p>
 <p>住宅から職場までの距離、発電量、公園や食料で人口が変わります。潮力は潮の流れが速い時間に強くなります。満潮時の水没は「地盤」で防げます。</p>
 <p>クリックで建設・調査 ／ ドラッグで移動 ／ 右ドラッグで旋回 ／ ホイールでズーム。タッチは2本指で拡縮・旋回。建物にカーソルを合わせて U で1段増築。建設直後や調査中は島のそばの増築ボタンも使えます。Q・Eで回転、Zで取り消し、スペースで時間停止。</p>
 <p>紙飛行機ボタン（F）で配送機を操縦。目的地の光柱に近づくと報酬が入ります。列車ボタン（R）から「海上橋を渡る」を選ぶと海上の展望線に乗れます。展望線は観光専用で通勤や建設費には影響しません。自分で引いた架線も一覧から選べます。「調査」中に橋を直接押すと、その橋の始点から乗車できます。「調査」中は車両を直接選ぶこともできます。乗車中はドラッグか矢印キーで視点を動かし、左右のボタンで乗り換えます。</p><p>この端末に自動保存します。自由建築では建設費と維持費がかかりません。</p>
-<div class="row"><button id="free"></button><button id="export">街を書き出す</button><button id="import">読み込む</button><input type="file" id="file" accept=".json" hidden></div>
-<div class="row"><button id="new">新しい湾</button><button id="empty">駅から始める</button><button id="restore">初期の街へ</button></div>
+<div class="row"><button id="free"></button><button id="export">全島を書き出す</button><button id="import">読み込む</button><input type="file" id="file" accept=".json" hidden></div>
+<div class="row"><button id="new">この島を再生成</button><button id="empty">駅から始める</button><button id="restore">この島を初期化</button></div>
 </dialog>
 <dialog id="dig"><h2>地盤を1段掘り下げますか？</h2><p id="digInfo"></p><form method="dialog" class="row"><button value="cancel" autofocus>キャンセル</button><button id="digOK" value="dig">掘削する</button></form></dialog>
 <dialog id="catalog" aria-labelledby="libraryTitle">
 <button id="libraryClose">閉じる</button><small id="collection"></small><h2 id="libraryTitle">建築図鑑</h2>
 <div id="categories"></div><div id="cards"></div><p id="catalogNote"></p></dialog>
-<script src="three.min.js"></script><script src="city.js"></script><script src="catalog.js"></script><script src="architecture.js"></script><script src="bay.js"></script><script src="coast.js"></script><script src="models.js"></script><script src="kit.js"></script><script src="weather.js"></script><script src="view.js"></script><script src="guide.js"></script><script src="rail.js"></script></html>
+<dialog id="ports" aria-labelledby="portTitle"><button id="portClose">閉じる</button>
+<small>SHIOMI　/　島間航路</small><h2 id="portTitle">次の島へ</h2>
+<div id="destinations"></div><p id="voyageInfo">開拓と移動は無料。開拓済みの地図を押すと、その場所へ移動できます。新築の解放と建築図鑑を共有します。予算と都市目標は島ごとに独立し、離れた街の時間は止まります。</p></dialog>
+<script src="three.min.js"></script><script src="city.js"></script><script src="islands.js"></script><script src="catalog.js"></script><script src="architecture.js"></script><script src="bay.js"></script><script src="coast.js"></script><script src="models.js"></script><script src="kit.js"></script><script src="weather.js"></script><script src="view.js"></script><script src="guide.js"></script><script src="rail.js"></script></html>

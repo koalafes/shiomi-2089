@@ -40,11 +40,79 @@ const design=v=>forms[formKey(v)]
 const buildingName=v=>design(v)?.name||kinds[v.type][0]
 const priceOf=v=>design(v)?.price??kinds[v.type][1]
 const catalog=$('#catalog'),library=$('#library')
+const tray=$('#plans')
+function closePlans(){
+ if(tray.hidden)return
+ const current=$('#tools [aria-expanded="true"]')
+ if(current)current.setAttribute('aria-expanded','false')
+ tray.hidden=true
+}
+function planCost(f){return city.free?'無料':'¥'+f.price.toLocaleString()}
+function selectPlan(f){
+ if(!unlocked(f))return toast('解放条件　'+f.goal)
+ if(!city.free&&city.coins<f.price)return toast('資金不足　あと ¥'+Math.ceil(f.price-city.coins))
+ choose(f.type)
+ blueprint=f.test?f.id:null
+ const active=$('[data-tool="'+f.type+'"]')
+ if(blueprint){
+  active.classList.add('variant')
+  active.querySelector('span').textContent=f.name
+  active.querySelector('small').textContent=planCost(f)
+  active.title=f.effect
+ }
+ active.scrollIntoView({block:'nearest',inline:'nearest'})
+ $('#hint').textContent=f.name+'　'+planCost(f)+'　・　'+f.effect
+ updateCoach()
+}
+function updatePlans(){
+ if(tray.hidden)return
+ for(const button of tray.children){
+  const f=forms[button.dataset.plan],locked=!unlocked(f)
+  const short=!locked&&!city.free&&city.coins<f.price
+  const info=locked?'解放　'+f.goal:short?'資金不足　'+planCost(f):planCost(f)
+  if(button.querySelector('small').textContent===info)continue
+  button.querySelector('small').textContent=info
+  button.classList.toggle('locked',locked)
+  button.setAttribute('aria-disabled',String(locked||short))
+  button.title=locked?'解放条件　'+f.goal:f.effect
+ }
+}
+function selectTool(k){
+ if(!Object.hasOwn(categories,k))return choose(k)
+ if(tool===k&&!tray.hidden){closePlans();return}
+ if(tool!==k||!blueprint)choose(k)
+ else hideResult()
+ category=k
+ const active=$('[data-tool="'+k+'"]')
+ active.setAttribute('aria-expanded','true')
+ active.scrollIntoView({block:'nearest',inline:'nearest'})
+ tray.setAttribute('aria-label',categories[k]+'の建物')
+ tray.replaceChildren()
+ for(const f of Object.values(forms)){
+  if(f.type!==k)continue
+  const button=document.createElement('button')
+  button.dataset.plan=f.id
+  button.setAttribute('aria-pressed',String(f.id===(blueprint||k)))
+  button.innerHTML='<span class="mini" style="--col:'+f.index%4+';--row:'+floor(f.index/4)+'"></span><span><strong>'+f.name+'</strong><small></small></span>'
+  button.onclick=()=>selectPlan(f)
+  tray.append(button)
+ }
+ tray.hidden=false;updatePlans()
+}
+for(const key of Object.keys(categories)){
+ const b=$('[data-tool="'+key+'"]')
+ b.setAttribute('aria-controls','plans')
+ b.setAttribute('aria-expanded','false')
+}
+document.addEventListener('pointerdown',e=>{
+ if(!tray.hidden&&!e.target.closest('#plans,[data-tool]'))closePlans()
+})
 window.resetPlan=()=>{
+ closePlans()
  if(blueprint){
   const k=forms[blueprint].type,b=$('[data-tool="'+k+'"]')
   b.classList.remove('variant')
-  b.childNodes[1].nodeValue=kinds[k][0];b.querySelector('small').textContent='¥'+kinds[k][1]
+  b.querySelector('span').textContent=kinds[k][0];b.querySelector('small').textContent='¥'+kinds[k][1]
   b.title=kinds[k][2]
  }
  blueprint=null
@@ -90,6 +158,7 @@ function recordPlans(s){
  }
  library.querySelector('small').textContent='解放 '+Object.values(forms).filter(unlocked).length+'/24'
  if(blueprint&&!unlocked(forms[blueprint]))choose('pick')
+ updatePlans()
 }
 function partnership(a,b){
  if(dist(a,b)!==1)return
@@ -118,6 +187,7 @@ function remodel(id,f){
  catalog.close();refresh();inspect(id);chime(880);toast(f.name+' に進化しました')
 }
 function showCatalog(type=category,id=null){
+ closePlans()
  const v=id&&city.tiles[id],branch=!!v
  if(!branch)library.classList.remove('discovery')
  category=type
@@ -145,17 +215,7 @@ function showCatalog(type=category,id=null){
   (city.built.includes(f.id)?'<span class="owned">建設済</span>':'')
   card.onclick=()=>{
    if(branch)return remodel(id,f)
-   catalog.close();choose(type);blueprint=f.test?f.id:null
-   if(blueprint){
-    const active=$('[data-tool="'+type+'"]')
-    active.classList.add('variant')
-    active.childNodes[1].nodeValue=f.name
-    active.querySelector('small').textContent=cost
-    active.title=f.effect
-    active.scrollIntoView({block:'nearest',inline:'nearest'})
-   }
-   $('#hint').textContent=f.name+'　'+cost+'　・　'+f.effect
-   updateCoach()
+   catalog.close();selectPlan(f)
   }
   cards.append(card)
  }

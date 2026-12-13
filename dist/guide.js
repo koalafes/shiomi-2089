@@ -42,7 +42,7 @@ function checkCity(){
  peak=max(peak,H)
  if(!surge&&risk.some(i=>safeHeight(i)<H))surge=j
  if(j<=72){
- let watts=12+s.reserve+s.extraPower+gens.reduce((sum,i)=>sum+generation(city.tiles[i],t),0)
+ let watts=(region===2?36:12)+s.reserve+s.extraPower+gens.reduce((sum,i)=>sum+generation(city.tiles[i],t),0)
  low=min(low,watts)
  if(!shortage&&watts<s.load)shortage=j
  }}

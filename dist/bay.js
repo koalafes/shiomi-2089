@@ -13,7 +13,7 @@ function bay(){
 const seasons=['春','夏','秋','冬']
 const seasonNotes=['花見で社の森1段階につき幸福度＋2（最大＋10）','夏祭り。夜市の収入は2倍、冷房で住宅1棟につき＋1 MW','収穫期。海田の生産量が1.5倍','暖房で住宅1棟につき＋2 MW。海田の生産量は75%']
 function season(){return floor(city.time/72)%4}
-function harvest(){return [100,100,150,75][season()]}
+function harvest(){return [100,100,150,75][season()]+(region===1?50:0)}
 function validateBay(v){
  let b=v.bay;if(b===undefined)return
  if(!b||typeof b!=='object'||Array.isArray(b))throw Error()

@@ -131,6 +131,7 @@ function build(id){
  }
  if(districtAt(id)){buildDistrict(id,x,y,z);return}
  if((v.form||k==='gen')&&v.form!=='wind'){buildForm(v,x,y,z);return}
+ if(k==='hub'&&region){portStation(x,y,z);return}
  if(k==='hub'){
  halos.add(x,y+20,z,2.4,pink);halos.add(x,y+12.9,z+2.5,5,gold)
  cyl(x,y+.58,z,3.85,1.14,white)
@@ -275,20 +276,23 @@ function tracks(){
  })
 }
 function landscape(){
- for(let i=0;i<180;i++){
- let a=i*2.4,r=151+hash(i)*66,x=sin(a)*r,z=cos(a)*r
+ const edge=Math.max(0,...Object.keys(city.tiles).map(id=>hypot(...pos(id))))
+ const coastRadius=max(151,edge+44)
+ if(region===1)isletHills(coastRadius)
+ for(let i=0;i<(region===1?0:180);i++){
+ let a=i*2.4,r=coastRadius+hash(i)*66,x=sin(a)*r,z=cos(a)*r
  if(abs(x+86)<40&&z<0)continue
  let h=4+hash(i,9)**3*21
- box(x,h/2,z,4+hash(i)*4,h,7,0x687fa3)
- if(i%2===0)for(let j=1;j<h;j+=3)box(x,j,z,6,.27,7.04,0xffdb96,0,true)
+ box(x,h/2,z,4+hash(i)*4,h,7,region===2?0x383f87:0x687fa3)
+ if(i%2===0)for(let j=1;j<h;j+=3)box(x,j,z,6,.27,7.04,region===2?0x68dcff:0xffdb96,0,true)
  if(i%3===0)cyl(x,h+1,z,.14,3,0xff7777,true)
  }
  for(let i=0;i<43;i++){
  let a=i*2.4
- part('cone',sin(a)*245,1,cos(a)*245,42,10+hash(i)*18,40,0x546497,a)
+ part('cone',sin(a)*(coastRadius+94),1,cos(a)*(coastRadius+94),42,10+hash(i)*18,40,0x546497,a)
  }
- part('cone',-89,11,-193,67,35,65,0x555e88)
- part('cone',-89,28,-193,25,10,25,0xfce9eb)
+ part('cone',-89,11,-coastRadius-42,67,35,65,0x555e88)
+ part('cone',-89,28,-coastRadius-42,25,10,25,0xfce9eb)
  for(let i=0;i<5;i++){
  let boat=new A.Group()
  kit.attach(boat,'ferry')
@@ -366,8 +370,8 @@ function hit(x,y,click=false){
 }
 function pan(dx,dy){
  let k=radius*.77/innerHeight
- target.x=clamp(target.x-k*(dx*cos(yaw)+dy*sin(yaw)/sin(pitch)),-200,200)
- target.z=clamp(target.z+k*(dx*sin(yaw)-dy*cos(yaw)/sin(pitch)),-190,190)
+ target.x=clamp(target.x-k*(dx*cos(yaw)+dy*sin(yaw)/sin(pitch)),-235,235)
+ target.z=clamp(target.z+k*(dx*sin(yaw)-dy*cos(yaw)/sin(pitch)),-210,210)
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
@@ -379,7 +383,7 @@ canvas.onpointermove=e=>{
  if(ride){railDrag(e);return}
  if(points.size===2){
  let old=points.get(e.pointerId),[ox,oy]=[...points].find(([i])=>i!==e.pointerId)[1]
- radius=clamp(radius*hypot(old[0]-ox,old[1]-oy)/max(1,hypot(x-ox,y-oy)),12,260)
+ radius=clamp(radius*hypot(old[0]-ox,old[1]-oy)/max(1,hypot(x-ox,y-oy)),12,390)
  yaw+=Math.atan2(y-oy,x-ox)-Math.atan2(old[1]-oy,old[0]-ox)
  }else{
  let dx=x-lastX,dy=y-lastY
@@ -397,7 +401,7 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=()=>{points.clear();pad=null}
 canvas.onpointerleave=()=>cursor=null
-canvas.onwheel=e=>{window.stopMove?.();e.preventDefault();if(ride){railZoom(e.deltaY*.001);return}radius=clamp(radius*Math.exp(e.deltaY*.001),12,260)}
+canvas.onwheel=e=>{window.stopMove?.();e.preventDefault();if(ride){railZoom(e.deltaY*.001);return}radius=clamp(radius*Math.exp(e.deltaY*.001),12,390)}
 let trainStep=0
 $('#resume').onclick=()=>fly()
 function nav(name,d,fn){
@@ -420,6 +424,7 @@ onkeydown=e=>{
   const id=cursor?hit(...cursor,true):selected||window.quickTarget?.()
   upgrade(id);return
  }
+ if(k==='m'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){openPorts();return}
  if(k==='b'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){showCatalog();return}
  if(k==='escape')choose('pick')
  keys.add(k)
@@ -427,7 +432,7 @@ onkeydown=e=>{
  if(k==='z')undo()
  if(k===' '){e.preventDefault();setSpeed(speed?0:1)}
  if(k==='r')openRail();if(k==='f')fly()
- if(+k>0&&+k<10)choose(Object.keys(kinds)[+k-1])
+ if(+k>0&&+k<10)selectTool(Object.keys(kinds)[+k-1])
  }}
 onkeyup=e=>keys.delete(e.key.toLowerCase())
 onblur=()=>keys.clear()
