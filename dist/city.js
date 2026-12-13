@@ -111,14 +111,41 @@ function hud(){
  window.updateCoach?.()
  if(selected&&(!$('#inspect').matches(':hover')||$('#inspect').hidden))inspect(selected)
 }
+function upgradeable(v){return v&&!['hub','land'].includes(v.type)}
+function upgradeText(v){
+ return v.n>=3?'Lv.3　増築上限':'増築　'+(city.free?'無料':'¥'+kinds[v.type][1]*v.n)
+}
+function upgrade(id){
+ const v=city.tiles[id]
+ if(!upgradeable(v))return toast('増築する建物にカーソルを合わせてください')
+ if(v.n>=3)return toast('すでに最大レベルです')
+ if(!pay(kinds[v.type][1]*v.n))return
+ if(selected&&selected!==id)choose('pick')
+ window.clearPin?.()
+ v.n++
+ refresh()
+ if(selected===id)inspect(id)
+ window.buildingResult?.(id,v.type,true)
+}
+function askDig(id){
+ const v=city.tiles[id],dialog=$('#dig')
+ if(!v||v.type==='hub'||v.h<1||dialog.open)return
+ $('#digInfo').textContent=kinds[v.type][0]+'（区画 '+id+'）の標高が '+height(id).toFixed(2)+' m から '+(height(id)-1.15).toFixed(2)+' m に下がり、浸水しやすくなります。'
+ dialog.querySelector('form').onsubmit=e=>{
+  if(e.submitter?.id!=='digOK'||city.tiles[id]!==v||v.h<1)return
+  snapshot();v.h--;refresh();inspect(id)
+ }
+ dialog.showModal()
+}
 function inspect(id){
  let v=city.tiles[id];if(!v)return
- selected=id;let o=live[id],k=v.type,price=kinds[k][1]*v.n
+ if(selected!==id)window.hideResult?.()
+ selected=id;let o=live[id],k=v.type
  $('#inspect').hidden=false
- $('#inspect').innerHTML='<button id="dismiss" style="float:right">×</button><small>区画 '+id+'</small><h3>'+(districtAt(id)?visions[bay().sites.indexOf(districtAt(id))].name:kinds[k][0])+'　Lv.'+v.n+'</h3><p>'+(flood(id)?'浸水中。地盤を上げて復旧':!o.connected?'中央駅への接続が必要':k==='home'?'住民 '+round(v.p)+' 人　幸福度 '+o.happy+'%':o.jobs?'就業 '+o.workers+' / '+o.jobs+'人':kinds[k][2])+'<br>標高 '+height(id).toFixed(1)+' m'+(safeHeight(id)>height(id)?'（防潮圏）':'')+'　'+(o.power||0)+' MW</p>'+((!['hub','land'].includes(k)&&v.n<3)?'<button id="up">増築　'+(city.free?'無料':'¥'+price)+'</button>':'')
+ $('#inspect').innerHTML='<button id="dismiss" style="float:right">×</button><small>区画 '+id+'</small><h3>'+(districtAt(id)?visions[bay().sites.indexOf(districtAt(id))].name:kinds[k][0])+'　Lv.'+v.n+'</h3><p>'+(flood(id)?'浸水中。地盤を上げて復旧':!o.connected?'中央駅への接続が必要':k==='home'?'住民 '+round(v.p)+' 人　幸福度 '+o.happy+'%':o.jobs?'就業 '+o.workers+' / '+o.jobs+'人':kinds[k][2])+'<br>標高 '+height(id).toFixed(1)+' m'+(safeHeight(id)>height(id)?'（防潮圏）':'')+'　'+(o.power||0)+' MW</p>'+(upgradeable(v)?'<button id="up" aria-keyshortcuts="U" '+(v.n>=3?'disabled':'')+'>'+upgradeText(v)+'</button>':'')
  $('#dismiss').onclick=()=>choose('pick')
  if(v.h>0&&k!=='hub'){
- let lower=document.createElement('button');lower.textContent='掘削';lower.onclick=()=>{snapshot();v.h--;refresh();inspect(id)};$('#inspect').append(lower)}
+ let lower=document.createElement('button');lower.id='lower';lower.textContent='掘削（地盤 −1段）';lower.onclick=()=>askDig(id);$('#inspect').append(lower)}
  if(['home','shop','lab','park','gen'].includes(k)){
  let sw=document.createElement('div');sw.className='row';sw.style.marginTop='12px'
  for(let color of [0xff685a,0xffc462,0x34d1b1,0x72aaff,0xc289ff,0xf6efdc]){
@@ -128,7 +155,7 @@ function inspect(id){
  }
  $('#inspect').append(sw)
  }
- if($('#up'))$('#up').onclick=()=>{if(pay(price)){v.n++;refresh();inspect(id);window.buildingResult?.(id,k,true)}}
+ if($('#up'))$('#up').onclick=()=>upgrade(id)
 }
 function pay(n){
  if(!city.free&&city.coins<n){toast('資金不足。メニューで自由建築に切り替え可能');return false}
@@ -165,10 +192,12 @@ function act(id){
  selected=null;$('#inspect').hidden=true;window.clearPin?.();refresh();if(tool!=='remove')window.buildingResult?.(id,tool,false,oldHeight);chime(tool==='remove'?160:440)
 }
 function refresh(){window.hideResult?.();graph();simulate();rebuild();save()}
-function choose(k){
- window.clearPin?.();tool=k;first=selected=null;$('#inspect').hidden=true
+function choose(k,keepResult=false){
+ window.clearPin?.()
+ if(!keepResult)window.hideResult?.()
+ tool=k;first=selected=null;$('#inspect').hidden=true
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===k))
- $('#hint').textContent=k==='pick'?(innerWidth<750?'島をタップして増築　·　2本指でズーム・回転':'島を選択して増築　·　ドラッグで移動　·　右ドラッグで旋回'):kinds[k][2]
+ $('#hint').textContent=k==='pick'?(innerWidth<750?'島をタップして増築　·　2本指でズーム・回転':'建物にカーソルを合わせて U で増築　·　ドラッグで移動　·　右ドラッグで旋回'):kinds[k][2]
 }
 function svg(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}
 for(let [k,[name,cost,desc,color,icon]] of Object.entries(kinds)){

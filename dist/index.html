@@ -100,6 +100,17 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 #book button:disabled{opacity:.6;cursor:default}
 @media(max-width:760px){#districts{grid-template-columns:1fr}#book{padding:15px}#book h2{font-size:18px}#goal #bay{margin-top:5px}#goal{max-height:calc(100dvh - 281px)}}
 @media(max-height:550px){#goal{max-height:calc(100dvh - 160px)}}
+#up,#quickUp{background:var(--a);color:#062840;border-radius:10px;white-space:nowrap;font-weight:700}
+#up{width:100%;margin-bottom:10px}
+#quickUp{position:absolute;transform:translateX(-50%);width:146px;min-height:42px;padding:0 6px;box-shadow:0 3px 12px #03162ac9;transition:none;touch-action:manipulation}
+#quickUp:before{content:'';position:absolute;bottom:100%;left:calc(50% - 7px);border:7px solid transparent;border-bottom-color:inherit}
+#up:disabled,#quickUp:disabled{background:#1b3549;color:#a8cadd;cursor:default;border-color:#55738c}
+#quickUp:not(:disabled){border-color:var(--a)}
+#quickUp kbd{border:1px solid #16435266;border-radius:4px;padding:1px 4px;font-size:12px}
+@media(pointer:coarse){#quickUp kbd{display:none}}
+#lower{color:#ffc49d;min-height:34px;width:100%;font-size:13px;background:transparent}
+#inspect{max-height:calc(100dvh - 226px);overflow:auto}
+@media(max-height:550px){#inspect{max-height:calc(100dvh - 154px)}}
 #weather{white-space:nowrap}@media(max-width:470px){#brand{display:none}#time{width:100%;justify-content:space-between}}</style><link rel="stylesheet" href="rail.css">
 <canvas id="world"></canvas>
 <div id="ui">
@@ -116,6 +127,7 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 <aside id="goal"><small id="chapter"></small><b id="mission"></b><progress id="bar" max="1"></progress><div id="status"></div>
 <section id="coach"><strong id="lead"></strong><div id="why"></div><button id="next"></button></section>
 <button id="bay">街の未来を選ぶ</button><button id="risks">街の診断・遊び方</button></aside>
+<button id="quickUp" hidden aria-keyshortcuts="U"></button>
 <button id="pin" hidden></button>
 <nav></nav>
 <aside id="inspect" hidden></aside>
@@ -136,9 +148,10 @@ nav{top:134px;gap:4px}nav button{width:38px;height:38px;min-height:0}
 <dialog><button id="close">閉じる</button><h2>潮見市 <em>2089</em></h2>
 <p>東京湾の海上に、自分だけの街を築こう。隣接する島には自動で高架線が通ります。離れた島は「架線」で結び、中央駅までつなげましょう。</p>
 <p>住宅から職場までの距離、発電量、公園や食料で人口が変わります。潮力は潮の流れが速い時間に強くなります。満潮時の水没は「地盤」で防げます。</p>
-<p>クリックで建設・調査 ／ ドラッグで移動 ／ 右ドラッグで旋回 ／ ホイールでズーム。タッチは2本指で拡縮・旋回。Q・Eで回転、Zで取り消し、スペースで時間停止。</p>
+<p>クリックで建設・調査 ／ ドラッグで移動 ／ 右ドラッグで旋回 ／ ホイールでズーム。タッチは2本指で拡縮・旋回。建物にカーソルを合わせて U で1段増築。建設直後や調査中は島のそばの増築ボタンも使えます。Q・Eで回転、Zで取り消し、スペースで時間停止。</p>
 <p>紙飛行機ボタン（F）で配送機を操縦。目的地の光柱に近づくと報酬が入ります。列車ボタン（R）から「海上橋を渡る」を選ぶと海上の展望線に乗れます。展望線は観光専用で通勤や建設費には影響しません。自分で引いた架線も一覧から選べます。「調査」中に橋を直接押すと、その橋の始点から乗車できます。「調査」中は車両を直接選ぶこともできます。乗車中はドラッグか矢印キーで視点を動かし、左右のボタンで乗り換えます。</p><p>この端末に自動保存します。自由建築では建設費と維持費がかかりません。</p>
 <div class="row"><button id="free"></button><button id="export">街を書き出す</button><button id="import">読み込む</button><input type="file" id="file" accept=".json" hidden></div>
 <div class="row"><button id="new">新しい湾</button><button id="empty">駅から始める</button><button id="restore">初期の街へ</button></div>
 </dialog>
+<dialog id="dig"><h2>地盤を1段掘り下げますか？</h2><p id="digInfo"></p><form method="dialog" class="row"><button value="cancel" autofocus>キャンセル</button><button id="digOK" value="dig">掘削する</button></form></dialog>
 <script src="three.min.js"></script><script src="city.js"></script><script src="bay.js"></script><script src="coast.js"></script><script src="models.js"></script><script src="kit.js"></script><script src="weather.js"></script><script src="view.js"></script><script src="guide.js"></script><script src="rail.js"></script></html>

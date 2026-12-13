@@ -124,10 +124,38 @@ pin.onclick=()=>{
  if(!validMark())return
  let {id,k,pair}=mark
  if(k==='link')first=pair[1]
- act(id);choose('pick');updateCoach()
+ act(id);choose('pick',true);updateCoach()
 }
 next.onclick=()=>suggest(tip)
+const quickUp=$('#quickUp')
+function quickTarget(){
+ if(flying||ride||moving||mark||first||tool==='remove'||tool==='link'||tool==='land')return null
+ const id=selected||recentBuild
+ return id&&upgradeable(city.tiles[id])?id:null
+}
+quickUp.onclick=()=>{
+ const id=quickTarget()
+ if(id&&quickUp.dataset.id===id)upgrade(id)
+}
+function drawUpgrade(){
+ const id=quickTarget()
+ if(!id){quickUp.hidden=true;return}
+ const v=city.tiles[id],[x,z]=pos(id),p=vec(x,height(id),z).project(camera)
+ const px=(p.x+1)*innerWidth/2,py=(1-p.y)*innerHeight/2
+ if(p.z>1||p.z< -1||px<0||px>innerWidth||py<0||py>innerHeight){quickUp.hidden=true;return}
+ const label=upgradeText(v)
+ if(quickUp.dataset.id!==id||quickUp.dataset.label!==label){
+  quickUp.dataset.id=id;quickUp.dataset.label=label
+  quickUp.disabled=v.n>=3
+  quickUp.innerHTML=label+(v.n>=3?'':' <kbd>U</kbd>')
+  quickUp.title=kinds[v.type][0]+'（'+id+'） '+label
+ }
+ quickUp.style.left=clamp(px,78,innerWidth-78)+'px'
+ quickUp.style.top=clamp(py+24,innerWidth<760?134:94,innerHeight-174)+'px'
+ quickUp.hidden=false
+}
 function drawCoach(){
+ drawUpgrade()
  pin.hidden=true
  if(!mark||flying||ride||moving||!validMark())return
  let [x,z]=pos(mark.id),p=vec(x,city.tiles[mark.id]?height(mark.id):tide(),z).project(camera)

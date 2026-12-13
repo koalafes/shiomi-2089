@@ -405,6 +405,11 @@ onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
  let k=e.key.toLowerCase();if(flying){if(k==='escape')fly();else keys.add(k);return}
  if(ride){railKey(e,k);return}
+ if(k==='u'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){
+  if(e.repeat||points.size||e.target.matches?.('input,textarea,select,[contenteditable]'))return
+  const id=cursor?hit(...cursor,true):selected||window.quickTarget?.()
+  upgrade(id);return
+ }
  if(k==='escape')choose('pick')
  keys.add(k)
  if(!e.repeat){
