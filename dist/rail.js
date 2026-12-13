@@ -9,7 +9,7 @@ function running(tr){return tr.kind==='coast'||!!(live[tr.a]?.connected&&live[tr
 function trainCode(tr){return 'T'+String(trains.indexOf(tr)+1).padStart(2,'0')}
 function station(id){
  let site=districtAt(id)
- return site?visions[bay().sites.indexOf(site)].name:({home:'住宅街',shop:'横丁',gen:'潮力港',farm:'海田',park:'桜の社',lab:'研究所',hub:'潮見中央',land:'埠頭'})[city.tiles[id].type]
+ return site?visions[bay().sites.indexOf(site)].name:city.tiles[id].form?buildingName(city.tiles[id]):({home:'住宅街',shop:'横丁',gen:'潮力港',farm:'海田',park:'桜の社',lab:'研究所',hub:'潮見中央',land:'埠頭'})[city.tiles[id].type]
 }
 function lineName(tr){if(tr.kind==='coast')return '潮見スカイライン';return station(tr.a)+' ↔ '+station(tr.b)}
 function colorOf(tr){if(tr.kind==='coast')return '#69f4ff';if(tr.kind==='link')return '#ffac91';return tr.i%2?'#86ffe5':'#ffcf70'}
@@ -18,9 +18,15 @@ function openRail(wanted){
  if(!active.length)return toast('運行中の列車がありません。中央駅の隣に島をつなぎましょう')
  keys.clear();points.clear()
  let current=active.find(t=>t.id===wanted)||(ride&&active.find(t=>t.id===railChoice))||active[0]
- timetable.innerHTML='<button id="railClose">閉じる</button><small>SHIOMI RAILWAY</small><h2>乗る列車を選ぶ</h2><div id="crossings"><button id="coastRide">海上橋を渡る</button><div id="ownBridge"><select id="bridgeList" aria-label="自分で引いた架線"></select><button id="linkRide">この架線を渡る</button></div></div><div class="pickGrid"><div class="network"><svg id="routes" viewBox="0 0 420 336" aria-label="列車の現在地と路線図"></svg><div id="routeCaption"></div></div><div id="services"></div></div><div class="row confirmRail"><span id="summary"></span><button class="on" id="board">乗車する</button></div>'
+ timetable.innerHTML='<button id="railClose">閉じる</button><small>SHIOMI RAILWAY</small><h2>乗る列車を選ぶ</h2><div id="crossings"><button id="coastRide">海上橋を渡る</button><button id="koiRide">昇鯉灯台を見る</button><div id="ownBridge"><select id="bridgeList" aria-label="自分で引いた架線"></select><button id="linkRide">この架線を渡る</button></div></div><div class="pickGrid"><div class="network"><svg id="routes" viewBox="0 0 420 336" aria-label="列車の現在地と路線図"></svg><div id="routeCaption"></div></div><div id="services"></div></div><div class="row confirmRail"><span id="summary"></span><button class="on" id="board">乗車する</button></div>'
  $('#railClose').onclick=()=>timetable.close()
  const coast=active.find(t=>t.kind==='coast')
+ $('#koiRide').hidden=!coast
+ $('#koiRide').onclick=()=>{
+  timetable.close();crossBridge(coast)
+  coast.distance=coast.span*.5
+  aim+=1.16-PI/2;elevation=.14
+ }
  $('#coastRide').hidden=!coast
  $('#coastRide').onclick=()=>{timetable.close();crossBridge(coast)}
  let options=$('#bridgeList')
@@ -41,7 +47,8 @@ function openRail(wanted){
  }
  crossBridge(trains.find(t=>t.id===id))
  }
- const stations=Object.keys(city.tiles).filter(id=>adj[id].length),coords=stations.map(pos)
+ const lines=[...bridgeChoices,...trains.filter(t=>t.kind==='local')]
+ const stations=[...new Set(lines.flatMap(t=>[t.a,t.b]))],coords=stations.map(pos)
  if(coast)for(let j=0;j<60;j++){let v=coast.sample(j*coast.length/60);coords.push([v.x,v.z])}
  let xs=coords.map(p=>p[0]),zs=coords.map(p=>p[1])
  let cx=(max(...xs)+min(...xs))/2,cz=(max(...zs)+min(...zs))/2
@@ -49,7 +56,7 @@ function openRail(wanted){
  let xy=(x,z)=>[210+(x-cx)*scale,168+(z-cz)*scale]
  let point=i=>xy(...pos(i))
  let map=$('#routes')
- let ink=edges.map(([a,b])=>'<path d="M'+point(a)+'L'+point(b)+'" stroke="#425c77" stroke-width="3"/>').join('')
+ let ink=lines.map(({a,b})=>'<path d="M'+point(a)+'L'+point(b)+'" stroke="#425c77" stroke-width="3"/>').join('')
  for(let id of stations){
  let [x,y]=point(id)
  ink+='<circle cx="'+x+'" cy="'+y+'" r="'+min(28,4.4*scale)+'" stroke="#3b5772" stroke-width="1.5" fill="#17304a"/>'

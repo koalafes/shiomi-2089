@@ -1,0 +1,51 @@
+#brand{text-align:left;white-space:nowrap;cursor:pointer}
+#brand small{font:12px sans-serif;color:var(--a);margin-top:5px;letter-spacing:.4px}
+#portMobile{display:none}
+#ports{width:min(864px,96vw);max-width:96vw;max-height:93dvh;padding:22px;background:linear-gradient(145deg,#133551,#071329)}
+#portClose{float:right;margin:0}
+#ports small{color:#aed2e4;font-size:13px;letter-spacing:.3px}
+#portTitle{margin-top:6px}
+#destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#destinations section{background:#102941;display:flex;flex-direction:column;border-radius:15px;overflow:hidden;padding:14px;border:1px solid #9dddf83b}
+#destinations section>div{position:relative;margin:-14px -14px 14px;background-color:#0a2033;background-image:radial-gradient(#4e809688 1px,transparent 1px);background-size:14px 14px}
+#destinations .chart{display:block;height:155px;width:100%;stroke:none}
+#destinations div small{position:absolute;top:8px;left:9px;font-size:12px;background:#10243def;border-radius:6px;padding:4px 8px;color:var(--tint)}
+#destinations h3{color:var(--tint);font-size:20px;margin-bottom:4px}
+#destinations p{font-size:14px;line-height:1.55;margin:9px 0 16px;flex:1}
+#destinations button{background:var(--tint);color:#0c2433;border-radius:10px}
+#destinations button:disabled{background:#213f58;color:#bdd6e7;cursor:default}
+#voyageInfo{margin:16px 0 0;font-size:14px}
+@media(max-width:900px){
+ #brand{display:none}
+ #portMobile{display:block;color:var(--a);white-space:nowrap;font-size:12px}
+}
+@media(max-width:760px){
+ #time{width:100%;justify-content:space-between}
+ #ports{padding:14px}
+ #destinations{grid-template-columns:1fr;gap:8px}
+ #destinations section{display:grid;grid-template-columns:29% 1fr;padding:10px;column-gap:12px}
+ #destinations section>div{grid-row:1/6;margin:-10px 0 -10px -10px;display:flex;align-items:center}
+ #destinations .chart{height:120px}
+ #destinations h3{font-size:17px}
+ #destinations p{font-size:13px;margin:5px 0}
+ #destinations small{font-size:12px}
+ #destinations button{margin-top:4px;min-height:34px}
+ #voyageInfo{font-size:13px}
+}
+@media(max-width:380px){
+ #time button,#time #weather{padding:0 4px!important;font-size:12px!important}
+ #date{letter-spacing:0}
+ #time{gap:2px;padding:6px}
+}
+#destinations .jump{cursor:crosshair;pointer-events:all}
+#destinations .jump:hover{background:#78fff610}
+#destinations div small{pointer-events:none}
+@media(min-width:761px) and (max-width:960px){
+ #brand{display:none}
+ #time{gap:3px}
+ #time button{padding:0 6px}
+ #portMobile{display:block;white-space:nowrap;color:var(--a);font-size:12px}
+ #stats{gap:6px}
+ #stats b{font-size:15px}
+ #stats small{letter-spacing:0}
+}

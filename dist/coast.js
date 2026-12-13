@@ -80,6 +80,11 @@ function coastLine(){
  cyl(b.x,base-.51,b.z,.33,.13,aqua,true)
  }
  }
+ const koi=at(span*.5,0,near+R)
+ koiPoint=koi
+ kit.place('koi',koi.x,0,koi.z,1,1,1,Math.atan2(nx,nz))
+ halos.add(koi.x,9.55,koi.z,3.1,gold)
+ halos.add(koi.x,4,koi.z,4,aqua)
  // Put stays on the city side so that the sea-facing camera stays clear.
  for(let s of [span*.22,span*.78]){
  let top=base+5
