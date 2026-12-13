@@ -97,7 +97,7 @@ function simulate(tick=false){
 }
 function hud(){
  let s=stats,q=objectives[city.quest],hour=city.time%24
- $('#date').textContent=seasons[season()]+' '+(floor(city.time/24)+1)+'日目 / '+(tide()>1.33?'高潮':hour>=6&&hour<18?'晴れ':'夜')
+ $('#date').textContent=seasons[season()]+' '+(floor(city.time/24)+1)+'日目 / '+(tide()>1.33?'高潮':hour>=6&&hour<18?'昼':'夜')
  $('#hour').textContent=String(floor(hour)).padStart(2,'0')+':'+String(floor(hour%1*60)).padStart(2,'0')
  $('#tide').textContent='潮 '+tide().toFixed(1)+'m'
  $('#cash').textContent=city.free?'∞':'¥'+city.coins.toLocaleString()

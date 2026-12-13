@@ -7,13 +7,14 @@ const dist = path.join(__dirname, '..', 'dist')
 const read = file => fs.readFileSync(path.join(dist, file), 'utf8')
 const html = read('index.html')
 const scripts = Array.from(html.matchAll(/<script src="([^"]+)"/g), m => m[1])
-for (const file of ['models.js', 'kit.js', 'view.js']) assert(scripts.includes(file))
+for (const file of ['models.js', 'kit.js', 'weather.js', 'view.js']) assert(scripts.includes(file))
 assert(scripts.indexOf('models.js') < scripts.indexOf('view.js'))
 assert(scripts.indexOf('kit.js') < scripts.indexOf('view.js'))
 for (const file of scripts) new Script(read(file), { filename:file })
 
+assert(scripts.indexOf('weather.js') < scripts.indexOf('view.js'))
 const kit = JSON.parse(read('models.js').split('const shiomiMeshes=')[1])
-for (const [, name] of read('view.js').matchAll(/kit\.(?:place\(|attach\(\w+,)'(\w+)'/g)) {
+for (const [, name] of (read('view.js')+read('coast.js')).matchAll(/kit\.(?:place\(|attach\(\w+,)'(\w+)'/g)) {
   assert(Object.hasOwn(kit, name), 'Missing model ' + name)
 }
 let triangles = 0

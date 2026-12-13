@@ -250,6 +250,66 @@ for i in (-1,1):
     lathe(i*.44,-1.42,[(1.37,.19),(2.05,.16)],red,8)
 finish()
 
+# Ascending koi weather station, modelled from docs/koi.png.
+begin('koi')
+lathe(0,0,[(-2,2.85),(2.25,2.8),(2.62,2.43)],navy,32)
+lathe(0,0,[(2.55,2.48),(3.09,2.28)],amber,32)
+lathe(0,0,[(3,2.84),(3.24,2.84)],steel,32)
+lathe(0,0,[(3.24,2.5),(3.28,2.5)],cyan,32)
+lathe(0,0,[(3.28,2.32),(3.32,2.32)],navy,32)
+for i in range(24):
+    a=i*tau/24
+    def edge(t,y,r=2.74):
+        return (r*cos(t),y,r*sin(t))
+    rod(edge(a,3.21),edge(a,3.69),.039,navy)
+    rod(edge(a,3.68),edge(a+tau/24,3.68),.035,steel)
+    rod(edge(a,2.5,2.51),edge(a,3.01,2.36),.076,navy)
+    if i%3==0:
+        rod(edge(a,3.69),edge(a,3.92),.09,amber)
+for i in range(6):
+    a=i*tau/6
+    def curl(y,d,r):
+        return [(d*cos(a)+r*cos(t*tau/8),y,d*sin(a)+r*sin(t*tau/8)) for t in range(8)]
+    loft([curl(3.3,.72,.58),curl(4.1,1.23,.55),curl(4.48,1.7,.36)],'!16bcb5')
+    loft([curl(4.48,1.7,.36),curl(4.55,2.11,.26),curl(4.22,2.36,.07)],light)
+lathe(0,0,[(3.3,.28),(9.38,.11)],brass)
+for y,r in [(5.43,1.24),(9.23,.54)]:
+    lathe(0,0,[(y,r),(y+.11,r)],amber,24)
+    lathe(0,0,[(y+.11,r),(y+.19,r*.97)],navy,24)
+lathe(0,0,[(9.4,.23),(9.81,.16)],amber)
+lathe(0,0,[(9.8,.045),(10.31,.02)],navy)
+# Cross-sections follow the spine, with a separate ivory belly.
+spine=[(-2.01,4.97,.19,.13),(-1.38,4.53,.31,.28),(-.69,4.62,.44,.45),
+       (-.45,5.34,.63,.52),(-.6,6.29,.79,.66),(-.25,7.15,1.02,.78),
+       (.58,7.97,1.06,.81),(1.49,8.55,.77,.64),(2.14,9.06,.23,.25)]
+orange='!ff6915'
+ivory='!ffdfa9'
+def section(i):
+    x,y,w,d=spine[i]
+    a,b=spine[max(0,i-1)],spine[min(i+1,len(spine)-1)]
+    tangent=Vector((b[0]-a[0],b[1]-a[1])).normalized()
+    return [(x-tangent.y*w*cos(j*pi/6),y+tangent.x*w*cos(j*pi/6),d*sin(j*pi/6)) for j in range(12)]
+for i in range(len(spine)-1):
+    loft([section(i),section(i+1)],ivory)
+    for j,f in enumerate(list(bm.faces)[-12:]):
+        if j in (4,5,6,7,8):
+            f.material_index=mat(['!ffdfaf','!f5bc90','!ebb68b','!f5bc90','!ffdfaf'][j-4])
+        if j in (0,1,2,11) or (i in (0,3,5,7) and j in (3,4,9,10)):
+            f.material_index=mat(orange if (i+j)%3 else '!ec4319')
+def fin(points,c):
+    loft([[(x,y,z+t) for x,y,z in points] for t in [-.055,.055]],c)
+fin([(-1.8,4.89,0),(-2.74,5.28,0),(-3.15,6.54,0),(-2.16,5.91,0)],orange)
+fin([(-1.84,4.85,0),(-3.38,4.79,0),(-2.69,5.39,0)],ivory)
+fin([(-1.23,6.22,0),(-1.73,7.34,0),(-.11,8.51,0),(.39,8.38,0)],orange)
+for side in [-1,1]:
+    fin([(.64,7.71,.69*side),(-.34,7.42,1.23*side),(-1.12,6.44,1.62*side),(.27,6.95,1.24*side)],ivory)
+    fin([(.66,7.81,.72*side),(-.3,7.51,1.24*side),(-.79,6.99,1.49*side)],orange)
+    for z,r,c in [(.62,.225,brass),(.72,.16,ink),(.79,.05,light)]:
+        rod((1.25,8.63,z*side),(1.25,8.63,(z+.09)*side),r,c,12)
+    rod((2.04,9,.22*side),(2.46,8.6,.42*side),.033,brass)
+    rod((2.46,8.6,.42*side),(2.36,8.01,.53*side),.025,brass)
+finish()
+
 def encode(obj):
     """Indexed triangles keep the library small and usable via file://."""
     mesh=obj.data

@@ -18,9 +18,9 @@ scene.add(sun.target)
 scene.fog=new A.FogExp2(0xffbba0,.0048)
 let target=vec(0,5,0),yaw=.095,pitch=.365,radius=innerWidth<750?92:72,ride=false,rideIndex=0,flow=0
 function center(){window.resetFocus?.();target.set(0,5,0);yaw=.095;pitch=.365;radius=innerWidth<750?92:72}
-const shared={day:{value:1},clock:{value:0},dusk:{value:1},sunDir:{value:vec(.24,.13,-1).normalize()}}
+const shared={wet:{value:0},bayMap:{value:null},bayView:{value:new A.Matrix4()},day:{value:1},clock:{value:0},dusk:{value:1},sunDir:{value:vec(.24,.13,-1).normalize()}}
 let shader=`
-uniform float day,clock,dusk;
+uniform float day,clock,dusk,wet;
 uniform vec3 sunDir;
 varying vec3 wp;
 float rnd(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -41,11 +41,14 @@ vec3 sky(vec3 d){
  float cloud=noise(uv*vec2(1.,4.)+clock*.004)*.6+noise(uv*vec2(3.,12.))*.28+noise(uv*14.)*.12;
  col+=smoothstep(.51,.82,cloud)*smoothstep(.0,.15,y)*(.12+day*.25)*vec3(1.,.83,.81);
  col+=step(.998,rnd(floor(uv*95.)))*(1.-day)*(1.-dusk)*smoothstep(.02,.3,y);
- return col;
+ vec3 overcast=mix(vec3(.14,.20,.34),vec3(.57,.69,.78),day)*(.62+.5*cloud);
+ return mix(col,overcast,wet*.86);
 }`
 function material(src){return new A.ShaderMaterial({uniforms:shared,side:A.DoubleSide,vertexShader:'varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',fragmentShader:shader+src})}
 let sky=new A.Mesh(new A.SphereGeometry(650,32,24),material('void main(){gl_FragColor=vec4(sky(normalize(wp-cameraPosition)),1.);}'))
 let ocean=new A.Mesh(new A.PlaneGeometry(1400,1400),material(`
+uniform mat4 bayView;
+uniform sampler2D bayMap;
 void main(){
  vec3 dir=normalize(wp-cameraPosition);
  vec2 p=wp.xz;
@@ -59,13 +62,25 @@ void main(){
  float tideLight=sin(length(p)*.51+clock*.72+noise(p*.17)*3.);
  float plankton=smoothstep(.62,1.,tideLight)*smoothstep(.75,1.16,wave);
  color+=vec3(.04,.62,.55)*plankton*(1.-day)*exp(-length(p)*.018);
+ vec4 proj=bayView*vec4(wp,1.);
+ vec2 uv=proj.xy/proj.w*.5+.5;
+ uv+=vec2(wave-.74,noise(p*vec2(1.,5.)+clock*.75)-.5)*vec2(.011,.032)*(1.+wet);
+ vec4 reflected=texture2D(bayMap,uv);
+ float fade=smoothstep(.0,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ color=mix(color,reflected.rgb*vec3(.81,.92,1.)+.065*color,fade*reflected.a*(.64-.2*day));
+ if(wet>.01){
+  vec2 q=p*1.37;
+  float seed=rnd(floor(q)),life=fract(clock*1.9+seed*10.);
+  float ring=abs(length(fract(q)-.5)-.44*life);
+  color+=wet*vec3(.28,.54,.64)*(1.-smoothstep(.0,.045,ring))*(1.-life)*step(.55,seed)*(1.-smoothstep(24.,91.,length(wp-cameraPosition)));
+ }
  gl_FragColor=vec4(color,1.);
 }`))
 ocean.rotation.x=-PI/2;scene.add(sky,ocean)
 const geos={box:new A.BoxGeometry(),round:new A.CylinderGeometry(1,1,1,24),hex:new A.CylinderGeometry(1,1,1,6),ball:new A.IcosahedronGeometry(1,0),cone:new A.CylinderGeometry(.25,1,1,8),roof:new A.CylinderGeometry(.48,1,1,4)}
 const kit=prepareKit(A,geos),halos=harborLighting(A)
 const lit=new A.MeshLambertMaterial(),neon=new A.MeshBasicMaterial(),dummy=new A.Object3D()
-let owner=null,batches={},group=new A.Group(),signs={},trains=[],fans=[],boats=[],people=[],puffs=[],picked=[]
+let koiPoint=null,owner=null,batches={},group=new A.Group(),signs={},trains=[],fans=[],boats=[],people=[],puffs=[],picked=[]
 scene.add(group)
 function part(shape,x,y,z,w,h,d,color,rot=0,bright=false,tilt=0,roll=0){
  let k=shape+(bright?'!':'')
@@ -123,19 +138,21 @@ function build(id){
  for(let i=0;i<9;i++)cyl(x,y+14+i*.67,z,.49-i*.047,.67,i%2?white:red)
  cyl(x,y+20,z,.13,.32,pink,true);sign(x,y+3.28,z+2.44,'潮見駅','#137974',1,2.85)
  }else if(k==='home'){
- let floors=5+floor(r*3)+2*(n-1)
+ const style=floor(hash(x+9,z-12)*3),accent=v.color||[0xebd9bb,0xb1e2d8,0xffab85][style]
+ let floors=5+floor(r*3)+2*(n-1),annex=n+2+style
  for(let j=0;j<floors;j++){
- let w=j>=floors-2?.82:1
- kit.place('terrace',x-.94,y+j*1.1,z-.91,w,1,w,0,v.color)
+ let w=style===1?1-.18*j/(floors-1):j>=floors-2?.82:1
+ kit.place('terrace',x-.94,y+j*1.1,z-.91,w,1,w,style===2&&j%2?.15:0,accent)
  }
  halos.add(x-.94,y+floors*.62,z+.85,3.2,gold)
  kit.place('penthouse',x-.94,y+floors*1.1,z-.91,.82,1,.82)
- for(let j=0;j<n+2;j++)kit.place('terrace',x+1.39,y+j*1.1,z+1.41,.62,1,.68,PI/2,v.color)
- kit.place('penthouse',x+1.39,y+(n+2)*1.1,z+1.41,.62,1,.68,PI/2)
+ if(style===1)tree(x-.16,y+floors*1.1+.25,z-.92,.88,true)
+ for(let j=0;j<annex;j++)kit.place('terrace',x+1.39,y+j*1.1,z+1.41,.62,1,.68,PI/2,accent)
+ kit.place('penthouse',x+1.39,y+annex*1.1,z+1.41,.62,1,.68,PI/2)
  tree(x-2,y,z+2,.86,true);tree(x+2.27,y,z-1.74,.82)
  }else if(k==='lab'){
- let floors=4+2*n
- for(let j=0;j<floors;j++)kit.place('labFloor',x,y+j*1.55,z,1,1,1,j*.15,v.color)
+ let floors=4+2*n+floor(r*2)
+ for(let j=0;j<floors;j++)kit.place('labFloor',x,y+j*1.55,z,1,1,1,j*(r-.5)*.6,v.color)
  kit.place('observatory',x,y+floors*1.55,z)
  halos.add(x,y+floors*1.55+.6,z+2.5,3.6,aqua)
  for(let i=0;i<3;i++){
@@ -147,12 +164,13 @@ function build(id){
  }else if(k==='shop'){
  for(let i=0;i<4;i++){
  let X=x+(i%2?1.51:-1.51),Z=z+(i<2?-1.56:1.56)
- let tall=i<2?1.3+.23*(n-1):.89+.12*(n-1)
+ let tall=(i<2?1.3+.23*(n-1):.89+.12*(n-1))+.36*(hash(X,Z)-.5)
+ let shop=(i+floor(8*r))%8
  halos.add(X,y+1.14,Z+1.66,2.4,0xff7538)
- kit.place('merchant',X,y,Z,.92,tall,.94,0,v.color||[0x983658,0xd64633,0x097d8d,0x991c32][i])
- sign(X+.76,y+2.29*tall,Z+1.57,['寿司','甘味','潮の湯','居酒屋'][i],['#21628b','#c43279','#186fa1','#dc4131'][i],.69,1.87*tall)
+ kit.place('merchant',X,y,Z,.92,tall,.94,0,v.color||[0x983658,0xd64633,0x097d8d,0x991c32,0x207a72,0xbf6235,0x714492,0x3672ae][shop])
+ sign(X+.76,y+2.29*tall,Z+1.57,['寿司','甘味','潮の湯','居酒屋','茶房','焼鳥','夜市','鮮魚'][shop],['#21628b','#c43279','#186fa1','#dc4131','#0d7650','#cc501f','#763fbe','#1969a0'][shop],.69,1.87*tall)
  }
- sign(x,y+3.82,z+.13,'潮横丁','#c51a48',1.08,3.3)
+ sign(x,y+3.82,z+.13,['潮横丁','灯小路','波市場'][floor(r*3)],'#c51a48',1.08,3.3)
  }else if(k==='park'){
  for(let i=0;i<7+n;i++){let a=i*.64+2;tree(x+cos(a)*3.48,y,z+sin(a)*3.48,.75+.41*hash(i,x),true)}
  box(x,y+.1,z+2,1.55,.1,4.5,0xe0baa3)
@@ -271,7 +289,7 @@ function landscape(){
 function rebuild(){
  renderer.shadowMap.needsUpdate=true
  let previous=new Map(trains.map(t=>[t.id,t.distance/t.length])),riding=trains[rideIndex]?.id
- group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});group.clear();fans=[];boats=[];trains=[];people=[]
+ group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});group.clear();koiPoint=null;fans=[];boats=[];trains=[];people=[]
  halos.reset();resetDistrictArt();landscape();for(let id in city.tiles){owner=id;build(id)}owner=null;tracks();flush();halos.finish(group)
  for(let tr of trains)if(previous.has(tr.id))tr.distance=previous.get(tr.id)*tr.length
  if(ride){rideIndex=trains.findIndex(t=>t.id===riding);if(rideIndex<0){rideIndex=0;tour()}}
@@ -291,7 +309,12 @@ function animateCity(dt){
  hemi.intensity=.66+day*1.44;sun.intensity=.26+day*2.1
  ocean.position.y=tide();sky.position.copy(camera.position)
  fans.forEach((f,i)=>f.rotation.z=flow*1.2+i)
- boats.forEach((b,i)=>{let a=i*2.4+flow*.043,r=31+7*i;b.position.set(cos(a)*r,tide(),sin(a)*r);b.rotation.y=-a})
+ boats.forEach((b,i)=>{let a=i*2.4+flow*.043,r=31+7*i
+ if(koiPoint){
+  const d=hypot(koiPoint.x,koiPoint.z)
+  if(abs(d-r)<6)r=d+6+2*(i%2)
+ }
+ b.position.set(cos(a)*r,tide(),sin(a)*r);b.rotation.y=-a})
  for(let tr of trains){
  let {root,sample}=tr
  root.visible=tr.kind==='coast'||!!(live[tr.a]?.connected&&live[tr.b]?.connected)
@@ -393,6 +416,7 @@ onkeydown=e=>{
 onkeyup=e=>keys.delete(e.key.toLowerCase())
 onblur=()=>keys.clear()
 let lastHover=0,prev=performance.now(),uiTick=0
+const updateWeather=harborWeather()
 function frame(now){
  let dt=clamp((now-prev)/1000,0,.08);prev=now
  let elapsed=document.querySelector('dialog[open]')?0:dt*(ride?min(1,speed):speed)
@@ -422,6 +446,7 @@ function frame(now){
  if(hypot(focus.x-sun.target.position.x,focus.z-sun.target.position.z)>18){
  sun.target.position.set(focus.x,0,focus.z);sun.position.copy(sun.target.position).add(vec(-35,38,-20));renderer.shadowMap.needsUpdate=true
  }
+ updateWeather(dt,now)
  renderer.render(scene,camera);requestAnimationFrame(frame)
 }
 

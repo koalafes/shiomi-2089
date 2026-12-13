@@ -18,9 +18,15 @@ function openRail(wanted){
  if(!active.length)return toast('運行中の列車がありません。中央駅の隣に島をつなぎましょう')
  keys.clear();points.clear()
  let current=active.find(t=>t.id===wanted)||(ride&&active.find(t=>t.id===railChoice))||active[0]
- timetable.innerHTML='<button id="railClose">閉じる</button><small>SHIOMI RAILWAY</small><h2>乗る列車を選ぶ</h2><div id="crossings"><button id="coastRide">海上橋を渡る</button><div id="ownBridge"><select id="bridgeList" aria-label="自分で引いた架線"></select><button id="linkRide">この架線を渡る</button></div></div><div class="pickGrid"><div class="network"><svg id="routes" viewBox="0 0 420 336" aria-label="列車の現在地と路線図"></svg><div id="routeCaption"></div></div><div id="services"></div></div><div class="row confirmRail"><span id="summary"></span><button class="on" id="board">乗車する</button></div>'
+ timetable.innerHTML='<button id="railClose">閉じる</button><small>SHIOMI RAILWAY</small><h2>乗る列車を選ぶ</h2><div id="crossings"><button id="coastRide">海上橋を渡る</button><button id="koiRide">昇鯉灯台を見る</button><div id="ownBridge"><select id="bridgeList" aria-label="自分で引いた架線"></select><button id="linkRide">この架線を渡る</button></div></div><div class="pickGrid"><div class="network"><svg id="routes" viewBox="0 0 420 336" aria-label="列車の現在地と路線図"></svg><div id="routeCaption"></div></div><div id="services"></div></div><div class="row confirmRail"><span id="summary"></span><button class="on" id="board">乗車する</button></div>'
  $('#railClose').onclick=()=>timetable.close()
  const coast=active.find(t=>t.kind==='coast')
+ $('#koiRide').hidden=!coast
+ $('#koiRide').onclick=()=>{
+  timetable.close();crossBridge(coast)
+  coast.distance=coast.span*.5
+  aim+=1.16-PI/2;elevation=.14
+ }
  $('#coastRide').hidden=!coast
  $('#coastRide').onclick=()=>{timetable.close();crossBridge(coast)}
  let options=$('#bridgeList')
